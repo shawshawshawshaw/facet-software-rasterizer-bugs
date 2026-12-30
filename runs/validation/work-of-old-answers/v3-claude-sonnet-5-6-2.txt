@@ -1,0 +1,37 @@
+nothing changed                                 0.07      10109   0.0s
+a box, move 0                                   0.16     119189   0.2s
+a box, move 1                                   0.17     165961   0.2s
+a box, move 2                                   0.18     175014   0.2s
+a colour                                        0.16     121123   0.2s
+a decal                                         0.17     118494   0.2s
+a decal of nothing                              0.16      74415   0.2s
+invisible                                       0.13      92963   0.1s
+visible                                         0.18     139280   0.2s
+another texel                                   0.14     454375   0.5s
+to the back                                     0.16     124306   0.2s
+removed                                         0.13      92954   0.1s
+added                                           0.19     230156   0.3s
+many objects elsewhere, move 0                  0.81     807537   7.5s
+many objects elsewhere, move 1                  0.82     812568   7.7s
+many objects elsewhere, a colour                0.81     804217   7.3s
+many objects elsewhere, to the back             0.80     789488   7.3s
+many objects elsewhere, one invisible           6.55     789360   5.3s
+many textures elsewhere, move 0                 0.23     289831   1.7s
+a dense mesh, move 0                            0.42     934585   4.9s
+a dense mesh, move 0                            0.42     934585   5.9s
+<workdir>/_work/v6-draft/old/v3-claude-sonnet-5-6-2/facet/screen.py:92: RuntimeWarning: divide by zero encountered in matmul
+  result: Array = self.values[index] + offsets @ self.gradients[index].T
+<workdir>/_work/v6-draft/old/v3-claude-sonnet-5-6-2/facet/screen.py:92: RuntimeWarning: overflow encountered in matmul
+  result: Array = self.values[index] + offsets @ self.gradients[index].T
+<workdir>/_work/v6-draft/old/v3-claude-sonnet-5-6-2/facet/screen.py:92: RuntimeWarning: invalid value encountered in matmul
+  result: Array = self.values[index] + offsets @ self.gradients[index].T
+crossing cutouts, move 0                        0.26    8780555   7.3s
+crossing cutouts, move 0                        0.08    2629800   3.3s
+crossing cutouts, each an object, move 0        0.09    2688411   3.9s
+crossing panes, move 0                          0.13    4133146   3.6s
+crossing panes, each an object, move 0          0.13    4191609   3.5s
+sheets on each other, move 0                    0.05    2966557   3.4s
+decals on each other, move 0                    0.10    3814901   4.9s
+many frames before, move 0                      0.26     679441   0.8s
+many objects changed                            0.21    1704132   4.6s
+total 90.40006184577942

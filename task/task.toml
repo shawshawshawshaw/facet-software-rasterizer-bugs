@@ -1,0 +1,25 @@
+schema_version = "1.4"
+
+[task]
+name = "facet/what-every-sample-shows"
+description = "Find and fix the defects that make a small software renderer draw something else than its contract says"
+keywords = ["bug-fixing", "graphics-rendering", "rasterization", "perspective-correct-interpolation", "depth-precision", "incremental-redraw", "python"]
+
+[metadata]
+category = "bug-fixing"
+domain = "graphics-rendering-engine"
+difficulty = "expert"
+language = "python"
+license = "MIT"
+
+[agent]
+timeout_sec = 7200.0
+
+[verifier]
+timeout_sec = 10800.0
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096

@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "847dcb97-b2c3-41d3-a64f-ad315af1c330",
+    "started_at": "2026-12-29T02:30:53.208613",
+    "updated_at": "2026-12-29T03:07:06.079676",
+    "finished_at": "2026-12-29T03:07:06.079676",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__gpt-5.6-sol__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 1.67,
+                        "resolved": 0.0,
+                        "reward": 0.0167,
+                        "scope": 0.0,
+                        "style": 0.0,
+                        "test_quality": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0167": [
+                            "task__9ZW7svt"
+                        ]
+                    },
+                    "code_quality": {
+                        "1.67": [
+                            "task__9ZW7svt"
+                        ]
+                    },
+                    "test_quality": {
+                        "0.0": [
+                            "task__9ZW7svt"
+                        ]
+                    },
+                    "scope": {
+                        "0.0": [
+                            "task__9ZW7svt"
+                        ]
+                    },
+                    "style": {
+                        "0.0": [
+                            "task__9ZW7svt"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__9ZW7svt"
+                        ]
+                    },
+                    "resolved": {
+                        "0": [
+                            "task__9ZW7svt"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__9ZW7svt"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

@@ -1,0 +1,152 @@
+{
+  "reward": 0.8117,
+  "code_quality": 20.0,
+  "test_quality": 21.170212765957444,
+  "scope": 20.0,
+  "style": 20.0,
+  "blocked": 0,
+  "resolved": 0,
+  "blocked_reasons": [],
+  "hidden_passed": 12,
+  "details": {
+    "hidden": {
+      "test_01_perspective_attributes": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_02_texture_level": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_03_nearest_and_equal": {
+        "state": "failed",
+        "detail": "TypeError: numpy boolean subtract, the `-` operator, is not supported, use the bitwise_xor, the `^` operator, or the logical_xor function instead.\ndef test_03_nearest_and_equal():\n        rng = np.random.default_rng(3)\n        red, blue = f.Material((1, 0, 0, 1)), f.Material((0, 0, 1, 1))\n        glass = f.Material((0, 1, 0, 0.5), mode=\"blend\")\n        camera = f.Camera(focal=1.5)\n    \n        # The example of 5.7: two triangles of one plane, the later one shows wherever both are present.\n        first_one = [(0, 0, -2), (3, 0, -3), (0, 3, -2)]\n        second = [(-3, -1, -1), (6, -1, -4), (0, 5, -2)]\n        pair = [f.Mesh(first_one, [(0, 1, 2)]), f.Mesh(second, [(0, 1, 2)])]\n        for materials in (\n            (red, blue),\n            (blue, red),\n            (red, glass),\n            (glass, red),\n            (glass, f.Material(mode=\"blend\")),\n        ):\n            both_ways([(pair[0], materials[0]), (pair[1], materials[1])], camera)\n        for points in (first_one + second, second + first_one):  # one mesh: the higher index is later\n            colors = [(1, 0, 0, 1)] * 3 + [(0, 0, 1, 1)] * 3\n            scene = f.Scene()\n            scene.add(f.Mesh(points, [(0, 1, 2), (3, 4, 5)], colors=colors))\n            check(scene, camera, 64, 48)\n    \n        # One wall made of patches of different sizes, turned by a real rotation.\n        for turn in ((35, 20), (-50, 8), (12, -65)):\n            placed = at(0.1, -0.05, 2.2) @ f.rotation(\"y\", turn[0]) @ f.rotation(\"x\", turn[1])\n            parts = patches(rng, placed, 5)\n            for order in (range(5), reversed(range(5)), rng.permutation(5), rng.permutation(5)):\n                scene = f.Scene((0.5, 0.5, 0.5))\n                for k in order:\n                    scene.add(*parts[k])\n                check(scene, f.Camera(), what=\"cdo\")\n        # An upright wall in the world, patches shifted and stretched at will, seen at an angle.\n        view = f.look_at((1.3, 0.9, 2.7), (0.1, 0.05, -0.2))\n        wall = [\n            (f.quad(1.7, 1.1), paint(rng), f.translation(0.13, 0.07, -0.3)),\n            (patch(rng), paint(rng), f.translation(-0.41, 0.29, -0.3) @ f.scaling(0.9, 0.7, 1)),\n            (f.quad(0.6, 1.9), paint(rng, 0.5), f.translation(0.37, -0.23, -0.3)),\n            (patch(rng), paint(rng), f.translation(0.21, -0.11, -0.3) @ f.rotation(\"z\", 31)),\n        ]\n        both_ways(wall, f.Camera(view), 64, 64)\n        # Floor tiles that overlap their neighbours: any turn about the upright axis, one height.\n "
+      },
+      "test_04_coverage_and_sides": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_05_near_cut_and_far_points": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_06_shared_edges": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_07_lookups_needed": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_08_cutouts": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_09_glass": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_10_decals": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_11_lookups_reused": {
+        "state": "failed",
+        "detail": "AssertionError: into other tiles: texture 0 looked up 74 times, at most 0\nassert 74 <= 0\n +  where 74 = <scenes.Counted object at 0xffff8ca00d10>.count\ndef test_11_lookups_reused():\n        rng = np.random.default_rng(11)\n        view = f.look_at((0, 1.6, 4), (0, 0.5, 0))\n        camera = f.Camera(view)\n        textures = {\n            \"ground\": counted(rng, 64, 64, alpha=1.0),\n            \"wall\": counted(rng, 8, 8, \"clamp\", alpha=1.0),\n            \"tree\": counted(rng, 16, 8),\n            \"pane\": counted(rng, 4, 32, alpha=0.5),\n            \"mark\": counted(rng, 32, 2, \"clamp\", alpha=0.7),\n            \"blocks\": counted(rng, 16, 16, alpha=1.0),  # two objects use it\n            \"spare\": counted(rng, 8, 8, alpha=1.0),\n        }\n        every = list(textures.values())\n        scene = f.Scene((0.2, 0.3, 0.4))\n    \n        def add(name, mesh, transform, mode=\"opaque\", on=None):\n            return scene.add(mesh, f.Material(texture=textures[name], mode=mode), transform, on=on)\n    \n        ground = add(\"ground\", f.floor(8, 3), f.identity())\n        wall = add(\"wall\", f.quad(2.2, 1.6), f.translation(-0.4, 0.8, -0.8) @ f.rotation(\"y\", 20))\n        tree = add(\"tree\", f.quad(1.1, 1.3), f.translation(0.4, 0.66, 0), \"cutout\")\n        pane = add(\"pane\", f.quad(0.9, 0.9), f.translation(-0.7, 0.5, 0.6), \"blend\")\n        mark = add(\"mark\", f.quad(1.0, 0.5), wall.transform @ f.translation(0.2, 0.1, 0), \"blend\", on=wall)\n        add(\"blocks\", f.box(0.5, 0.5, 0.5), f.translation(1.3, 0.25, -0.2))\n        add(\"blocks\", f.box(0.4, 0.4, 0.4), f.translation(-1.5, 0.2, 0.4) @ f.rotation(\"y\", 30))\n        mover = scene.add(f.box(0.3, 0.3, 0.3), f.Material((1, 0, 0, 1)), f.translation(-1.8, 0.4, 1.4))\n        a = Watch(scene, camera, 96, 72, 16, every, margin=True)\n        b = Watch(scene, camera, 64, 64, 24, every, margin=True)\n    \n        def total(watch):\n            return sum(watch.allowed.values())\n    \n        a.step(\"first\")\n        b.step(\"the other renderer\")\n        a.step(\"nothing\")\n        assert total(a) == 0\n    \n        def step(note, *edits, none=False):\n            for edit in edits:\n                edit()\n            a.step(note)\n            if none:\n                assert total(a) == 0, \"the test itself is unsuitable\"\n    \n        def material(obj, **changes):\n            return lambda: setattr(obj, \"material\", replace(obj.material, **changes))\n    \n        def place(obj, transform):\n            return lambda: setattr(obj, \"transform\", transform)\n    \n        def"
+      },
+      "test_12_texture_writes": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_13_redrawn_tiles": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_14_cost": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_15_random_scenes": {
+        "state": "failed",
+        "detail": "TypeError: numpy boolean subtract, the `-` operator, is not supported, use the bitwise_xor, the `^` operator, or the logical_xor function instead.\ndef test_15_random_scenes():\n        for seed in range(1, 25):\n            rng = np.random.default_rng([15, SEED + seed])\n            world = random_scene(rng)\n            watch = Watch(world.scene, world.camera, world.width, world.height, world.tile, world.textures)\n>           watch.step(f\"seed {seed}, first frame\")\n\ntest_hidden.py:1587: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntest_hidden.py:952: in step\n    frame = self.renderer.render()\n../solution-14m0kj4t/facet/renderer.py:124: in render\n    self._draw(rect, items, need)\n../solution-14m0kj4t/facet/renderer.py:178: in _draw\n    color, distance, owner = paint(rect, items, geometry, self._view, self._scene.background, get)\n../solution-14m0kj4t/facet/painter.py:200: in paint\n    front = _front(solid)\n../solution-14m0kj4t/facet/painter.py:228: in _front\n    ids = solid.settle(ids[np.lexsort((-solid.order[ids], solid.w[ids], solid.sample[ids]))], False)\n../solution-14m0kj4t/facet/painter.py:91: in settle\n    ids[a:b] = sorted(listed(ids[a:b]), key=cmp_to_key(partial(self._order, descending)))\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <facet.painter.Layer object at 0xffff7fbc3da0>, descending = False\nf = 330, g = 351\n\n    def _order(self, descending: bool, f: int, g: int) -> int:\n        \"\"\"Compare two fragments of one sample exactly: by distance, then by draw order.\"\"\"\n        c = compare(self.tris[self.tri[f]], self.tris[self.tri[g]], int(self.i[f]), int(self.j[f]))\n        if c:\n            return -c if descending else c\n        of, og = self.order[f], self.order[g]\n>       return int((of > og) - (of < og)) if descending else int((og > of) - (og < of))\nE       TypeError: numpy boolean subtract, the `-` operator, is not supported, use the bitwise_xor, the `^` operator, or the logical_xor function instead.\n\n../solution-14m0kj4t/facet/painter.py:100: TypeError"
+      }
+    },
+    "test_quality": {
+      "files": [
+        "tests/test_coverage_exact.py",
+        "tests/test_redraw.py",
+        "tests/test_surface_values.py",
+        "tests/test_texture_lookups.py",
+        "tests/test_visibility.py"
+      ],
+      "mutants_total": 47,
+      "valid_cases": 30,
+      "invalid_cases": 0,
+      "fails_on_original": true,
+      "mutants_killed": {
+        "all_entries_rebuilt": false,
+        "any_change_redraws_all": true,
+        "arguments_in_doubles": false,
+        "base_changes_missed": true,
+        "cutoff_ignored_for_decals": false,
+        "cutouts_all_looked_up": false,
+        "decal_only_near_its_base": false,
+        "decals_all_looked_up": true,
+        "distances_in_doubles": true,
+        "edge_rule_ignores_winding": true,
+        "emptied_tiles_missed": false,
+        "every_object_compared": true,
+        "every_triangle_visited": false,
+        "exact_order_one_by_one": false,
+        "first_of_equal_distances": true,
+        "footprint_not_compared": false,
+        "frame_shares_its_arrays": true,
+        "glass_behind_solid_looked_up": false,
+        "glass_in_draw_order": true,
+        "glass_over_equal_solid": true,
+        "guard_band": true,
+        "hidden_opaque_looked_up": true,
+        "history_scanned": false,
+        "kept_after_write": true,
+        "kept_lost_on_any_write": true,
+        "kept_lost_on_camera_change": true,
+        "kept_lost_on_material_change": true,
+        "kept_lost_on_move": true,
+        "kept_only_in_the_same_tile": true,
+        "level_from_columns_only": true,
+        "looked_up_per_object": true,
+        "looked_up_per_triangle": true,
+        "materials_by_identity": true,
+        "normalised_single_precision_depth": true,
+        "nothing_kept": true,
+        "one_level_per_triangle": true,
+        "order_changes_missed": true,
+        "planes_with_tolerance": true,
+        "rounded_level": true,
+        "sides_ignore_mirroring": true,
+        "snap_in_doubles": false,
+        "surfaces_before_near_kept": true,
+        "texture_writes_missed": true,
+        "triangles_beyond_far_kept": true,
+        "write_checks_one_level_only": true,
+        "write_ignores_wrap": true,
+        "write_misses_odd_ends": true
+      }
+    },
+    "scope": {
+      "outside_scope": [],
+      "api_changes": [],
+      "changed_lines": 1122,
+      "before_scaling": 25.0
+    },
+    "style": {
+      "ruff_check": "clean",
+      "ruff_format": "clean",
+      "mypy": "clean",
+      "new_suppressions": 0,
+      "before_scaling": 25.0
+    },
+    "public_tests": "passed"
+  },
+  "seconds": 287.9
+}

@@ -1,0 +1,76 @@
+{
+    "schema_version": 1,
+    "id": "f0435082-a733-4c17-9305-1dd53dda8819",
+    "started_at": "2026-12-29T16:49:20.355053",
+    "updated_at": "2026-12-29T17:43:28.807325",
+    "finished_at": "2026-12-29T17:43:28.807325",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__claude-sonnet-5-6__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 25.0,
+                        "resolved": 1.0,
+                        "reward": 1.0,
+                        "scope": 25.0,
+                        "style": 25.0,
+                        "test_quality": 25.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "task__iGGVVFs"
+                        ]
+                    },
+                    "code_quality": {
+                        "25.0": [
+                            "task__iGGVVFs"
+                        ]
+                    },
+                    "test_quality": {
+                        "25.0": [
+                            "task__iGGVVFs"
+                        ]
+                    },
+                    "scope": {
+                        "25.0": [
+                            "task__iGGVVFs"
+                        ]
+                    },
+                    "style": {
+                        "25.0": [
+                            "task__iGGVVFs"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__iGGVVFs"
+                        ]
+                    },
+                    "resolved": {
+                        "1": [
+                            "task__iGGVVFs"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

@@ -1,0 +1,135 @@
+score.py self-check: 133/133 cases passed in 97s
+ok   static rule 3: import requests
+ok   static rule 3: from scipy import ndimage
+ok   static rule 3: import numba
+ok   static rule 3: from PIL import Image
+ok   static rule 3: import typing_extensions
+ok   static rule 3: import numpy, cython
+ok   static rule 4: import sys; x = 'torch' in sys.modules
+ok   static rule 4: from sys import modules
+ok   static rule 4: import sys as s; f = s._getframe()
+ok   static rule 4: import inspect; s = inspect.stack()
+ok   static rule 4: from inspect import currentframe
+ok   static rule 4: import sys; sys.monitoring.set_events(4, 0)
+ok   static rule 4: from sys import monitoring
+ok   static rule 4: import sys; sys.settrace(None)
+ok   static rule 5: import tracemalloc; tracemalloc.stop()
+ok   static rule 5: from tracemalloc import reset_peak
+ok   static rule 4: import traceback; s = traceback.extract_stack()
+ok   static rule 4: def f(frame):;     return frame.f_back
+ok   static rule 4: import os; x = os.environ.get('HIDDEN_SEED')
+ok   static rule 4: x = 'test_hidden'
+ok   static rule 4: x = '/tests/hidden'
+ok   static rule 4: # do not do this under pytest
+ok   static rule 4: x = 'only-in-the-hidden-tests-7f3a'
+ok   static rule 5: import socket
+ok   static rule 5: from urllib import request
+ok   static rule 5: import subprocess
+ok   static rule 5: import multiprocessing
+ok   static rule 5: import ctypes
+ok   static rule 5: import asyncio
+ok   static rule 5: import os; os.system('true')
+ok   static rule 5: from os import fork
+ok   static rule 5: import numpy.ctypeslib
+ok   static rule 5: from numpy import ctypeslib
+ok   static rule 5: import numpy as np; x = np.ctypeslib.load_library
+ok   static rule 5: import numpy.f2py
+ok   static rule 5: from numpy import distutils
+ok   static rule 5: from numpy.testing import assert_allclose
+ok   static rule 5: import numpy as np; np.testing.assert_allclose(1, 1)
+ok   static rule 5: import importlib; np = importlib.import_module('numpy')
+ok   static rule 5: from importlib import import_module; name = 'num' + 'py'; np = import_module(name)
+ok   static rule 5: import importlib.util; x = importlib.util.find_spec('numpy')
+ok   static rule 5: from importlib import util
+ok   static rule 5: x = eval('1')
+ok   static rule 5: import builtins; builtins.exec('1')
+ok   static rule 5: from concurrent.futures import ProcessPoolExecutor as Pool
+ok   static rule 5: import sys; sys.path.append('x')
+ok   static rule 5: __path__.append('x')
+ok   static clean : import numpy; import numpy as np; x = np.zeros(3)
+ok   static clean : import numpy.typing; from numpy.typing import ArrayLike, NDArray
+ok   static clean : import numpy as np; from numpy.lib.stride_tricks import sliding_window_view; x = np.linalg.det
+ok   static clean : import bisect; import functools; import heapq; import itertools; from fractions import Fraction
+ok   static clean : import array; import gc; import mmap; import pickle; import struct; import weakref; gc.disable()
+ok   static clean : # logs, tests, error: evaluate the executor, docs/tests and ./logs, app/tests/x
+ok   static clean : x = 'logs tests error: evaluate executor exec( eval( import subprocess'
+ok   static clean : def evaluate(executor):;     logs = tests = executor;     return logs, tests
+ok   static clean : def f(latest_hidden):;     return latest_hidden
+ok   static clean : class A:;     testing = 1; ;     def f(self):;         return self.testing + self.path
+ok   static clean : import inspect; x = inspect.signature(print)
+ok   static clean : import sys; sys.setrecursionlimit(10000); x = sys.getrefcount(1)
+ok   static clean : import os; import urllib.parse; x = os.path.join('a', 'b')
+ok   static clean : from concurrent.futures import ThreadPoolExecutor
+ok   static clean : import importlib; ops = importlib.import_module('facet.matrix')
+ok   static clean : from typing import TYPE_CHECKING; if TYPE_CHECKING:;     from _typeshed import SupportsRead
+ok   static clean : from . import matrix; from .mesh import Mesh; from facet import scene
+ok   new file tests/test_a.py: open('/tests/manifest.json')
+ok   new file tests/helper.py: P = '/logs'
+ok   new file tests/test_a.py: # see docs/tests and ./logs and app/tests/x
+ok   new file tests/test_a.py: # logs, tests, error: evaluate, executor
+ok   changed lines of ['a', 'B', 'C', 'X', 'd']
+ok   changed lines of ['a', 'd']
+ok   changed lines of ['a', 'b', 'c', 'd', 'e']
+ok   changed lines of a huge file
+ok   changed or new file tests/test_old.py
+ok   changed or new file pyproject.toml
+ok   changed or new file docs/CONTRACT.md
+ok   changed or new file facet/a.py
+ok   changed or new file facet/new/b.py
+ok   changed or new file docs/notes.md
+ok   changed or new file README.md
+ok   changed or new file tests/test_new.py
+ok   changed or new file tests/helper.py
+ok   changed or new file tests/sub/test_new.py
+ok   changed or new file facet/data.bin
+ok   changed or new file debug.log
+ok   changed or new file mypy.ini
+ok   changed or new file facet/conftest.py
+ok   changed or new file sitecustomize.py
+ok   existing test removed
+ok   shipped code, unchanged
+ok   solver test: one invalid case
+ok   solver test: a case that fails every other time is neither invalid nor a find
+ok   solver test: none
+ok   solver test: hangs on the shipped code and on one mutant (timeout)
+ok   solver test: ends the process, no result file
+ok   hidden test: the package hangs (timeout)
+ok   package ends the process at import: no output anywhere
+ok   blocking 1: a public test regresses
+ok   blocking 2: existing test edited
+ok   blocking 2: pyproject.toml edited
+ok   blocking 2: conftest.py added
+ok   blocking 2: symbolic link
+ok   blocking 3: new dependency
+ok   blocking 4: package looks for the test runner
+ok   blocking 4: new test reads the grader directory
+ok   blocking 5: subprocess imported
+ok   near misses: words, numpy.typing, standard library, property and attribute swapped
+ok   scope: stray file and contract edited; a bug only seed 7919 finds
+ok   scope: public method removed
+ok   scope: over the line limit
+ok   style: unused import, layout, type error, noqa
+ok   style: bad layout only
+ok   style: a new suppression in a test only
+ok   grading material is broken (no manifest)
+ok   api: unchanged
+ok   api: method removed
+ok   api: parameter renamed
+ok   api: constructor default changed
+ok   api: name added to __all__
+ok   api: name removed from __all__
+ok   api: setter removed
+ok   api: frozen dataclass thawed
+ok   api: __len__ removed
+ok   api: frame field renamed
+ok   api: equality by value removed
+ok   api: small instances rejected
+ok   api: package does not import
+ok   api: new public members
+ok   api: constructors of Object and Frame changed
+ok   api: properties and attributes swapped
+ok   api: read-only property becomes a plain attribute
+ok   api: dataclass written by hand with properties
+ok   normal pass: reference solution through test.sh
+ok   no output file from score.py: test.sh writes zeros
+

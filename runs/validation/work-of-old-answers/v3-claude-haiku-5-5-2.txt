@@ -1,0 +1,37 @@
+nothing changed                                 0.08      12401   0.1s
+a box, move 0                                   0.19     145920   0.1s
+a box, move 1                                   0.19     182234   0.1s
+a box, move 2                                   0.20     194193   0.2s
+a colour                                        0.16     118778   0.1s
+a decal                                         0.17     112935   0.1s
+a decal of nothing                              0.17      74693   0.1s
+invisible                                       0.13      88914   0.0s
+visible                                         0.21     162609   0.1s
+another texel                                   0.13     420507   0.2s
+to the back                                     0.16     125435   0.1s
+removed                                         0.13      88903   0.1s
+added                                           0.20     243407   0.2s
+many objects elsewhere, move 0                  1.69    1678036   7.5s
+many objects elsewhere, move 1                  1.69    1682240   7.4s
+many objects elsewhere, a colour                1.69    1675574   7.4s
+many objects elsewhere, to the back             1.67    1661760   7.5s
+many objects elsewhere, one invisible          13.79    1661610   5.6s
+many textures elsewhere, move 0                 0.32     405359   1.6s
+a dense mesh, move 0                            2.21    4922181  10.7s
+a dense mesh, move 0                            2.21    4922181  11.4s
+<workdir>/_work/v6-draft/old/v3-claude-haiku-5-5-2/facet/screen.py:76: RuntimeWarning: overflow encountered in matmul
+  denominator = directions @ normal
+<workdir>/_work/v6-draft/old/v3-claude-haiku-5-5-2/facet/screen.py:84: RuntimeWarning: overflow encountered in matmul
+  attributes = self.values + (points - self.origin) @ self.gradient
+<workdir>/_work/v6-draft/old/v3-claude-haiku-5-5-2/facet/screen.py:97: RuntimeWarning: overflow encountered in matmul
+  grad_x, grad_y = d_x @ self.gradient, d_y @ self.gradient
+crossing cutouts, move 0                        0.24    8259832   3.6s
+crossing cutouts, move 0                        0.07    2149198   0.8s
+crossing cutouts, each an object, move 0        0.07    2208751   0.8s
+crossing panes, move 0                          0.12    3850718   0.8s
+crossing panes, each an object, move 0          0.12    3910272   1.0s
+sheets on each other, move 0                    0.06    3979849   0.8s
+decals on each other, move 0                    0.09    3247036   1.1s
+many frames before, move 0                      0.25     658096   0.4s
+many objects changed                            0.23    1908244   2.7s
+total 77.91600704193115

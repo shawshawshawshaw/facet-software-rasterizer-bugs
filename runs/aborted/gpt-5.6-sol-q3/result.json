@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "34d1dec5-4548-4ba1-816a-cbb989d33956",
+    "started_at": "2026-12-29T03:07:12.462533",
+    "updated_at": "2026-12-29T03:07:36.987797",
+    "finished_at": "2026-12-29T03:07:36.987797",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__gpt-5.6-sol__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 1.67,
+                        "resolved": 0.0,
+                        "reward": 0.0167,
+                        "scope": 0.0,
+                        "style": 0.0,
+                        "test_quality": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0167": [
+                            "task__jiF7VeR"
+                        ]
+                    },
+                    "code_quality": {
+                        "1.67": [
+                            "task__jiF7VeR"
+                        ]
+                    },
+                    "test_quality": {
+                        "0.0": [
+                            "task__jiF7VeR"
+                        ]
+                    },
+                    "scope": {
+                        "0.0": [
+                            "task__jiF7VeR"
+                        ]
+                    },
+                    "style": {
+                        "0.0": [
+                            "task__jiF7VeR"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__jiF7VeR"
+                        ]
+                    },
+                    "resolved": {
+                        "0": [
+                            "task__jiF7VeR"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__jiF7VeR"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

@@ -1,0 +1,26 @@
+processes finished: 4  problems: 0  renders: 3600
+certain share: 99.99991%  worst uncertain samples in one render: 1
+model seconds per render: 0.017
+tiles: all 70624 allowed 31530 listed 31530; partial redraws 1895
+  behind_eye             samples/triangles      4700 in  1775 renders
+  beyond_far             samples/triangles    114821 in   395 renders
+  clamp                  samples/triangles     24415 in  2548 renders
+  close_layers           samples/triangles    439116 in   521 renders
+  culled                 samples/triangles      6807 in  1370 renders
+  cutout_holes           samples/triangles   1004847 in  1986 renders
+  decal_on_cutout        samples/triangles    169573 in   415 renders
+  decal_samples          samples/triangles    671146 in  1517 renders
+  decal_without_base     samples/triangles      3069 in   583 renders
+  equal_glass_hidden     samples/triangles     59035 in   161 renders
+  equal_glass_shown      samples/triangles     81398 in   147 renders
+  equal_solid            samples/triangles    234164 in   501 renders
+  glass_samples          samples/triangles   2499173 in  2694 renders
+  glass_two_layers       samples/triangles    816151 in  1665 renders
+  mirrored               samples/triangles      9041 in  1333 renders
+  near_cut               samples/triangles      6296 in  2013 renders
+  near_cut_in_view       samples/triangles    352840 in   669 renders
+  near_rejected          samples/triangles         0 in     0 renders
+  non_square             samples/triangles     36910 in  3267 renders
+  on_edge                samples/triangles    157679 in   998 renders
+  repeat                 samples/triangles     23630 in  2596 renders
+  edits: {'add': 245, 'background': 59, 'camera': 181, 'change': 242, 'first': 400, 'material': 554, 'move': 479, 'nothing': 79, 'on': 234, 'remove': 189, 'to_back': 145, 'to_front': 154, 'visible': 266, 'write': 373}

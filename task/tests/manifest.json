@@ -1,0 +1,34 @@
+{
+ "files": {
+  ".gitignore": "c0256e212d22ab4acaecdd0b3aebb31aa7d9e0956cb881e0a8c96d5f800d315e",
+  "LICENSE": "b24220bc37e93923fcac539c1de5b32c57779956b53ff453e80e20f340201d33",
+  "README.md": "f2232d6d026308507a2792193e1d83f398ac51470f094aedab4f553e2180f4f0",
+  "pyproject.toml": "91c6dc2a2c01b62e78cb51812a6458c78cf12a9d60ac5489070617d0ddaf78c5",
+  "docs/CONTRACT.md": "18d08a2480e4bda984ee0015e23877a6997701a904d69567a42c3d29d5ec493d",
+  "facet/__init__.py": "500d51d018e5b2aacb969a41aee5313656f257cc59fdcafce97796b8e3f2cd24",
+  "facet/__main__.py": "13a1a5b340cdcfc1902b62be90e508c7c71886000d5bf087e7854aadf09fb35e",
+  "facet/camera.py": "8e520bb346e18726223e24e06999d12aded67b86715c3936cc6d6005167994c4",
+  "facet/cli.py": "a28d3b731d7bdf89748c40945c3affaf7fd391e817e0f8b6f1203cedeaba8784",
+  "facet/clip.py": "d4e23e195c0371d798a6ab69ecc7b7ff88ea8e8d849964fa24682c2ae23d5b7a",
+  "facet/depth.py": "3fd88277dbae5d1b0a1cdb0fe3ceb3cd26b4e2d8d3a4f65a968d107e6ee7c2c2",
+  "facet/material.py": "577eba42a1476c309b8cf1770f38549dea095ac4470cf10af1d690629136d4c1",
+  "facet/matrix.py": "9f1c8a82dafb9b3865b0aa5ba769c8fea82c23c61c918416f945b22c7a23656f",
+  "facet/mesh.py": "48b91d959bfe161aaa4a5be34d686eca45193ceb8e87b510055c3aabc98fe44e",
+  "facet/painter.py": "0df7af473a6f0d8fdb40c1eae477f47c009942fc3212403ee79eb4b01aa04f76",
+  "facet/raster.py": "98ddd25318727d6b944f28f3878b65d7b5c4aad37be59dd6dc8aa8b611cff36d",
+  "facet/renderer.py": "91c911d5ea376d3062bb0ab292986649b244920d1cb02cf9ab953aeb20333efa",
+  "facet/scene.py": "30378434eea58ba4ab7bdeab286bf8e3f8dfdea902adc8803c514b135de66579",
+  "facet/screen.py": "f15356394099a18312a8aa5511bee2c51cb4fd651e6e20bb0cd3a638793a790a",
+  "facet/shade.py": "47857144be686ce8b7c1f2dabf289f968804b6f8ad11307407e2b147eb72adef",
+  "facet/texture.py": "afcbd24b9a9679a1cebf4d4634bbf336f3bad0fbcfe6754dc4b2c802e5c134a6",
+  "tests/test_cli.py": "2798c74f6a9a99170a7176ac49073debf30b003db3157fafcc57ab0420106274",
+  "tests/test_render.py": "143ae36f0230b79dc06876cae4c613e1df94956a75c253d00254b542e3856e62",
+  "tests/test_scene.py": "7e09e500e403fa527556e3fcfc51a3e434950684debcaa11921e7db4ce2214bc",
+  "tests/test_texture.py": "b9dbf87e503a3fade33daa2b0e2e140b1d422dff0a2046e9fbd8e17fa66517d7"
+ },
+ "hidden_literals": [
+  "test_01_perspective_attributes",
+  "test_13_redrawn_tiles",
+  "HIDDEN_SEED"
+ ]
+}

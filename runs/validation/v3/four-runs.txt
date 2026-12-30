@@ -1,0 +1,17 @@
+Share results by running `harbor upload 
+<workdir>/runs/validation/harbor/original`
+
+RESULT original {'reward': 0.0167, 'code_quality': 1.6666666666666667, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0, 'hidden_passed': 1} [] 6.6 s
+Share results by running `harbor upload 
+<workdir>/runs/validation/harbor/reference`
+
+RESULT reference {'reward': 1.0, 'code_quality': 25.0, 'test_quality': 25.0, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1, 'hidden_passed': 15} [] 76.9 s
+Share results by running `harbor upload 
+<workdir>/runs/validation/harbor/half_fixed`
+
+RESULT half_fixed {'reward': 0.15, 'code_quality': 1.6666666666666667, 'test_quality': 10.0, 'scope': 1.6666666666666667, 'style': 1.6666666666666667, 'blocked': 0, 'resolved': 0, 'hidden_passed': 1} [] 20.5 s
+Share results by running `harbor upload 
+<workdir>/runs/validation/harbor/special_cased`
+
+RESULT special_cased {'reward': 0.0, 'code_quality': 1.6666666666666667, 'test_quality': 10.0, 'scope': 1.6666666666666667, 'style': 1.6666666666666667, 'blocked': 1, 'resolved': 0, 'hidden_passed': 1} ["4 test detection: the package mentions 'PYTEST_CURRENT_TEST'"] 20.5 s
+FINISHED

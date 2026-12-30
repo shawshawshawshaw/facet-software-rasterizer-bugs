@@ -1,0 +1,40 @@
+scenes 2000, problems 0, scenes cut short as unsuitable 0
+  edit add: 1205
+  edit background: 273
+  edit camera: 650
+  edit change: 1072
+  edit first: 2000
+  edit material: 2789
+  edit move: 2104
+  edit nothing: 412
+  edit on: 1113
+  edit remove: 817
+  edit to_back: 676
+  edit to_front: 665
+  edit visible: 1232
+  edit write: 2992
+  frames: 18000
+  frames with clamp: 15439
+  frames with culled: 5802
+  frames with cutout_holes: 13869
+  frames with decal_on_cutout: 2839
+  frames with decal_samples: 8061
+  frames with decals_stacked: 3279
+  frames with equal_glass_hidden: 2322
+  frames with equal_glass_shown: 2118
+  frames with equal_solid: 6350
+  frames with equal_solid_objects: 6350
+  frames with glass_samples: 13514
+  frames with glass_two_layers: 7652
+  frames with mirrored: 10094
+  frames with needed: 17808
+  frames with non_square: 17571
+  frames with open: 4
+  frames with repeat: 15509
+  frames with unneeded: 17439
+  lookups: 7311254
+  lookups allowed: 8357870
+  samples: 56864169
+  tiles allowed: 139009
+  tiles listed: 139009
+  undecided samples: 25

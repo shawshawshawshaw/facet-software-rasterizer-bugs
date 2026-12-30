@@ -1,0 +1,32 @@
+gemini-3.1-pro-preview-1 error {'reward': 0.05, 'code_quality': 1.67, 'test_quality': 0.0, 'scope': 1.67, 'style': 1.67, 'blocked': 0, 'resolved': 0}
+gpt-5.6-sol-1 valid {'reward': 0.9932, 'code_quality': 25.0, 'test_quality': 24.32, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+gpt-5.6-sol-2 error {'reward': 0.0167, 'code_quality': 1.67, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0}
+gpt-5.6-sol-3 error {'reward': 0.0167, 'code_quality': 1.67, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0}
+not started: none
+gpt-5.6-sol-2 error {'reward': 0.9795, 'code_quality': 25.0, 'test_quality': 22.95, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+gpt-5.6-sol-3 error {'reward': 0.0167, 'code_quality': 1.67, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0}
+not started: none
+claude-opus-5-5-1 valid {'reward': 0.9932, 'code_quality': 25.0, 'test_quality': 24.32, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+claude-sonnet-5-6-1 valid {'reward': 1.0, 'code_quality': 25.0, 'test_quality': 25.0, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+claude-haiku-5-5-1 valid {'reward': 0.9318, 'code_quality': 25.0, 'test_quality': 18.18, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+claude-sonnet-5-6-2 valid {'reward': 0.9932, 'code_quality': 25.0, 'test_quality': 24.32, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+claude-sonnet-5-6-1 valid {'reward': 1.0, 'code_quality': 25.0, 'test_quality': 25.0, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+not started: none
+claude-opus-5-5-2 valid {'reward': 0.9932, 'code_quality': 25.0, 'test_quality': 24.32, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+claude-haiku-5-5-2 container did not start, trying again
+claude-haiku-5-5-1 container did not start, trying again
+claude-opus-5-5-1 valid {'reward': 0.9795, 'code_quality': 25.0, 'test_quality': 22.95, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+not started: none
+claude-sonnet-5-6-3 valid {'reward': 1.0, 'code_quality': 25.0, 'test_quality': 25.0, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+not started: none
+claude-sonnet-5-6-2 valid {'reward': 0.9932, 'code_quality': 25.0, 'test_quality': 24.32, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+not started: none
+claude-haiku-5-5-2 container did not start, trying again
+claude-haiku-5-5-1 container did not start, trying again
+claude-opus-5-5-3 valid {'reward': 0.9932, 'code_quality': 25.0, 'test_quality': 24.32, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+not started: none
+claude-haiku-5-5-2 valid {'reward': 0.9318, 'code_quality': 25.0, 'test_quality': 18.18, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+claude-haiku-5-5-1 valid {'reward': 0.9182, 'code_quality': 25.0, 'test_quality': 16.82, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+not started: none
+claude-haiku-5-5-3 valid {'reward': 0.9386, 'code_quality': 25.0, 'test_quality': 18.86, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+not started: none

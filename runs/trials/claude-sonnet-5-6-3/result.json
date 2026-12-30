@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "87a617c2-f1a1-437d-9180-f857c23d674f",
+    "started_at": "2026-12-30T06:19:39.900399",
+    "updated_at": "2026-12-30T08:24:20.855721",
+    "finished_at": "2026-12-30T08:24:20.855721",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__claude-sonnet-5-6__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 25.0,
+                        "resolved": 1.0,
+                        "reward": 0.9225,
+                        "scope": 25.0,
+                        "style": 25.0,
+                        "test_quality": 17.25
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.9225": [
+                            "task__CFC3QfC"
+                        ]
+                    },
+                    "code_quality": {
+                        "25.0": [
+                            "task__CFC3QfC"
+                        ]
+                    },
+                    "test_quality": {
+                        "17.25": [
+                            "task__CFC3QfC"
+                        ]
+                    },
+                    "scope": {
+                        "25.0": [
+                            "task__CFC3QfC"
+                        ]
+                    },
+                    "style": {
+                        "25.0": [
+                            "task__CFC3QfC"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__CFC3QfC"
+                        ]
+                    },
+                    "resolved": {
+                        "1": [
+                            "task__CFC3QfC"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "AgentTimeoutError": [
+                        "task__CFC3QfC"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

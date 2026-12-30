@@ -1,0 +1,250 @@
+reward: 0.8117
+code_quality: 20.0
+test_quality: 21.17
+scope: 20.0
+style: 20.0
+blocked: 0
+resolved: 0
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_perspective_attributes
+  passed test_02_texture_level
+  failed test_03_nearest_and_equal
+  passed test_04_coverage_and_sides
+  passed test_05_near_cut_and_far_points
+  passed test_06_shared_edges
+  passed test_07_lookups_needed
+  passed test_08_cutouts
+  passed test_09_glass
+  passed test_10_decals
+  failed test_11_lookups_reused
+  passed test_12_texture_writes
+  passed test_13_redrawn_tiles
+  passed test_14_cost
+  failed test_15_random_scenes
+
+test_quality:
+{
+  "files": [
+    "tests/test_coverage_exact.py",
+    "tests/test_redraw.py",
+    "tests/test_surface_values.py",
+    "tests/test_texture_lookups.py",
+    "tests/test_visibility.py"
+  ],
+  "mutants_total": 47,
+  "valid_cases": 30,
+  "invalid_cases": 0,
+  "fails_on_original": true,
+  "mutants_killed": {
+    "all_entries_rebuilt": false,
+    "any_change_redraws_all": true,
+    "arguments_in_doubles": false,
+    "base_changes_missed": true,
+    "cutoff_ignored_for_decals": false,
+    "cutouts_all_looked_up": false,
+    "decal_only_near_its_base": false,
+    "decals_all_looked_up": true,
+    "distances_in_doubles": true,
+    "edge_rule_ignores_winding": true,
+    "emptied_tiles_missed": false,
+    "every_object_compared": true,
+    "every_triangle_visited": false,
+    "exact_order_one_by_one": false,
+    "first_of_equal_distances": true,
+    "footprint_not_compared": false,
+    "frame_shares_its_arrays": true,
+    "glass_behind_solid_looked_up": false,
+    "glass_in_draw_order": true,
+    "glass_over_equal_solid": true,
+    "guard_band": true,
+    "hidden_opaque_looked_up": true,
+    "history_scanned": false,
+    "kept_after_write": true,
+    "kept_lost_on_any_write": true,
+    "kept_lost_on_camera_change": true,
+    "kept_lost_on_material_change": true,
+    "kept_lost_on_move": true,
+    "kept_only_in_the_same_tile": true,
+    "level_from_columns_only": true,
+    "looked_up_per_object": true,
+    "looked_up_per_triangle": true,
+    "materials_by_identity": true,
+    "normalised_single_precision_depth": true,
+    "nothing_kept": true,
+    "one_level_per_triangle": true,
+    "order_changes_missed": true,
+    "planes_with_tolerance": true,
+    "rounded_level": true,
+    "sides_ignore_mirroring": true,
+    "snap_in_doubles": false,
+    "surfaces_before_near_kept": true,
+    "texture_writes_missed": true,
+    "triangles_beyond_far_kept": true,
+    "write_checks_one_level_only": true,
+    "write_ignores_wrap": true,
+    "write_misses_odd_ends": true
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 1122,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:
+--- test_03_nearest_and_equal
+TypeError: numpy boolean subtract, the `-` operator, is not supported, use the bitwise_xor, the `^` operator, or the logical_xor function instead.
+def test_03_nearest_and_equal():
+        rng = np.random.default_rng(3)
+        red, blue = f.Material((1, 0, 0, 1)), f.Material((0, 0, 1, 1))
+        glass = f.Material((0, 1, 0, 0.5), mode="blend")
+        camera = f.Camera(focal=1.5)
+    
+        # The example of 5.7: two triangles of one plane, the later one shows wherever both are present.
+        first_one = [(0, 0, -2), (3, 0, -3), (0, 3, -2)]
+        second = [(-3, -1, -1), (6, -1, -4), (0, 5, -2)]
+        pair = [f.Mesh(first_one, [(0, 1, 2)]), f.Mesh(second, [(0, 1, 2)])]
+        for materials in (
+            (red, blue),
+            (blue, red),
+            (red, glass),
+            (glass, red),
+            (glass, f.Material(mode="blend")),
+        ):
+            both_ways([(pair[0], materials[0]), (pair[1], materials[1])], camera)
+        for points in (first_one + second, second + first_one):  # one mesh: the higher index is later
+            colors = [(1, 0, 0, 1)] * 3 + [(0, 0, 1, 1)] * 3
+            scene = f.Scene()
+            scene.add(f.Mesh(points, [(0, 1, 2), (3, 4, 5)], colors=colors))
+            check(scene, camera, 64, 48)
+    
+        # One wall made of patches of different sizes, turned by a real rotation.
+        for turn in ((35, 20), (-50, 8), (12, -65)):
+            placed = at(0.1, -0.05, 2.2) @ f.rotation("y", turn[0]) @ f.rotation("x", turn[1])
+            parts = patches(rng, placed, 5)
+            for order in (range(5), reversed(range(5)), rng.permutation(5), rng.permutation(5)):
+                scene = f.Scene((0.5, 0.5, 0.5))
+                for k in order:
+                    scene.add(*parts[k])
+                check(scene, f.Camera(), what="cdo")
+        # An upright wall in the world, patches shifted and stretched at will, seen at an angle.
+        view = f.look_at((1.3, 0.9, 2.7), (0.1, 0.05, -0.2))
+        wall = [
+            (f.quad(1.7, 1.1), paint(rng), f.translation(0.13, 0.07, -0.3)),
+            (patch(rng), paint(rng), f.translation(-0.41, 0.29, -0.3) @ f.scaling(0.9, 0.7, 1)),
+            (f.quad(0.6, 1.9), paint(rng, 0.5), f.translation(0.37, -0.23, -0.3)),
+            (patch(rng), paint(rng), f.translation(0.21, -0.11, -0.3) @ f.rotation("z", 31)),
+        ]
+        both_ways(wall, f.Camera(view), 64, 64)
+        # Floor tiles that overlap their neighbours: any turn about the upright axis, one height.
+ 
+--- test_11_lookups_reused
+AssertionError: into other tiles: texture 0 looked up 74 times, at most 0
+assert 74 <= 0
+ +  where 74 = <scenes.Counted object at 0xffff8ca00d10>.count
+def test_11_lookups_reused():
+        rng = np.random.default_rng(11)
+        view = f.look_at((0, 1.6, 4), (0, 0.5, 0))
+        camera = f.Camera(view)
+        textures = {
+            "ground": counted(rng, 64, 64, alpha=1.0),
+            "wall": counted(rng, 8, 8, "clamp", alpha=1.0),
+            "tree": counted(rng, 16, 8),
+            "pane": counted(rng, 4, 32, alpha=0.5),
+            "mark": counted(rng, 32, 2, "clamp", alpha=0.7),
+            "blocks": counted(rng, 16, 16, alpha=1.0),  # two objects use it
+            "spare": counted(rng, 8, 8, alpha=1.0),
+        }
+        every = list(textures.values())
+        scene = f.Scene((0.2, 0.3, 0.4))
+    
+        def add(name, mesh, transform, mode="opaque", on=None):
+            return scene.add(mesh, f.Material(texture=textures[name], mode=mode), transform, on=on)
+    
+        ground = add("ground", f.floor(8, 3), f.identity())
+        wall = add("wall", f.quad(2.2, 1.6), f.translation(-0.4, 0.8, -0.8) @ f.rotation("y", 20))
+        tree = add("tree", f.quad(1.1, 1.3), f.translation(0.4, 0.66, 0), "cutout")
+        pane = add("pane", f.quad(0.9, 0.9), f.translation(-0.7, 0.5, 0.6), "blend")
+        mark = add("mark", f.quad(1.0, 0.5), wall.transform @ f.translation(0.2, 0.1, 0), "blend", on=wall)
+        add("blocks", f.box(0.5, 0.5, 0.5), f.translation(1.3, 0.25, -0.2))
+        add("blocks", f.box(0.4, 0.4, 0.4), f.translation(-1.5, 0.2, 0.4) @ f.rotation("y", 30))
+        mover = scene.add(f.box(0.3, 0.3, 0.3), f.Material((1, 0, 0, 1)), f.translation(-1.8, 0.4, 1.4))
+        a = Watch(scene, camera, 96, 72, 16, every, margin=True)
+        b = Watch(scene, camera, 64, 64, 24, every, margin=True)
+    
+        def total(watch):
+            return sum(watch.allowed.values())
+    
+        a.step("first")
+        b.step("the other renderer")
+        a.step("nothing")
+        assert total(a) == 0
+    
+        def step(note, *edits, none=False):
+            for edit in edits:
+                edit()
+            a.step(note)
+            if none:
+                assert total(a) == 0, "the test itself is unsuitable"
+    
+        def material(obj, **changes):
+            return lambda: setattr(obj, "material", replace(obj.material, **changes))
+    
+        def place(obj, transform):
+            return lambda: setattr(obj, "transform", transform)
+    
+        def
+--- test_15_random_scenes
+TypeError: numpy boolean subtract, the `-` operator, is not supported, use the bitwise_xor, the `^` operator, or the logical_xor function instead.
+def test_15_random_scenes():
+        for seed in range(1, 25):
+            rng = np.random.default_rng([15, SEED + seed])
+            world = random_scene(rng)
+            watch = Watch(world.scene, world.camera, world.width, world.height, world.tile, world.textures)
+>           watch.step(f"seed {seed}, first frame")
+
+test_hidden.py:1587: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:952: in step
+    frame = self.renderer.render()
+../solution-14m0kj4t/facet/renderer.py:124: in render
+    self._draw(rect, items, need)
+../solution-14m0kj4t/facet/renderer.py:178: in _draw
+    color, distance, owner = paint(rect, items, geometry, self._view, self._scene.background, get)
+../solution-14m0kj4t/facet/painter.py:200: in paint
+    front = _front(solid)
+../solution-14m0kj4t/facet/painter.py:228: in _front
+    ids = solid.settle(ids[np.lexsort((-solid.order[ids], solid.w[ids], solid.sample[ids]))], False)
+../solution-14m0kj4t/facet/painter.py:91: in settle
+    ids[a:b] = sorted(listed(ids[a:b]), key=cmp_to_key(partial(self._order, descending)))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <facet.painter.Layer object at 0xffff7fbc3da0>, descending = False
+f = 330, g = 351
+
+    def _order(self, descending: bool, f: int, g: int) -> int:
+        """Compare two fragments of one sample exactly: by distance, then by draw order."""
+        c = compare(self.tris[self.tri[f]], self.tris[self.tri[g]], int(self.i[f]), int(self.j[f]))
+        if c:
+            return -c if descending else c
+        of, og = self.order[f], self.order[g]
+>       return int((of > og) - (of < og)) if descending else int((og > of) - (og < of))
+E       TypeError: numpy boolean subtract, the `-` operator, is not supported, use the bitwise_xor, the `^` operator, or the logical_xor function instead.
+
+../solution-14m0kj4t/facet/painter.py:100: TypeError

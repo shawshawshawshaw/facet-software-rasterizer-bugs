@@ -1,0 +1,320 @@
+reward: 0.6308
+code_quality: 16.67
+test_quality: 15.74
+scope: 16.67
+style: 14.0
+blocked: 0
+resolved: 0
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_perspective_attributes
+  passed test_02_texture_level
+  passed test_03_nearest_and_equal
+  passed test_04_coverage_and_sides
+  passed test_05_near_cut_and_far_points
+  passed test_06_shared_edges
+  failed test_07_lookups_needed
+  passed test_08_cutouts
+  passed test_09_glass
+  passed test_10_decals
+  failed test_11_lookups_reused
+  passed test_12_texture_writes
+  failed test_13_redrawn_tiles
+  failed test_14_cost
+  failed test_15_random_scenes
+
+test_quality:
+{
+  "files": [
+    "tests/test_exact_depth.py",
+    "tests/test_incremental.py",
+    "tests/test_seams.py",
+    "tests/test_surfaces.py",
+    "tests/test_texture_reads.py"
+  ],
+  "mutants_total": 47,
+  "valid_cases": 37,
+  "invalid_cases": 0,
+  "fails_on_original": true,
+  "mutants_killed": {
+    "all_entries_rebuilt": false,
+    "any_change_redraws_all": true,
+    "arguments_in_doubles": false,
+    "base_changes_missed": false,
+    "cutoff_ignored_for_decals": false,
+    "cutouts_all_looked_up": false,
+    "decal_only_near_its_base": false,
+    "decals_all_looked_up": false,
+    "distances_in_doubles": false,
+    "edge_rule_ignores_winding": true,
+    "emptied_tiles_missed": false,
+    "every_object_compared": false,
+    "every_triangle_visited": false,
+    "exact_order_one_by_one": false,
+    "first_of_equal_distances": true,
+    "footprint_not_compared": false,
+    "frame_shares_its_arrays": false,
+    "glass_behind_solid_looked_up": false,
+    "glass_in_draw_order": true,
+    "glass_over_equal_solid": false,
+    "guard_band": false,
+    "hidden_opaque_looked_up": true,
+    "history_scanned": false,
+    "kept_after_write": true,
+    "kept_lost_on_any_write": true,
+    "kept_lost_on_camera_change": false,
+    "kept_lost_on_material_change": true,
+    "kept_lost_on_move": false,
+    "kept_only_in_the_same_tile": false,
+    "level_from_columns_only": false,
+    "looked_up_per_object": true,
+    "looked_up_per_triangle": true,
+    "materials_by_identity": false,
+    "normalised_single_precision_depth": true,
+    "nothing_kept": true,
+    "one_level_per_triangle": true,
+    "order_changes_missed": false,
+    "planes_with_tolerance": true,
+    "rounded_level": true,
+    "sides_ignore_mirroring": true,
+    "snap_in_doubles": false,
+    "surfaces_before_near_kept": false,
+    "texture_writes_missed": true,
+    "triangles_beyond_far_kept": false,
+    "write_checks_one_level_only": false,
+    "write_ignores_wrap": true,
+    "write_misses_odd_ends": false
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 1237,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 1,
+  "before_scaling": 21.0
+}
+
+failures:
+--- test_07_lookups_needed
+AssertionError: another diagonal: texture 0 looked up 2543 times, needed 1298
+assert 2543 <= 1298
+ +  where 2543 = <test_hidden.Painted object at 0xffffb4780140>.count
+def test_07_lookups_needed():
+        rng = np.random.default_rng(7)
+        camera = f.Camera()
+    
+        def build(parts):
+            """``parts``: (mesh, mode, transform, base index or None, options), each with its own texture."""
+            scene, textures, objects = f.Scene((0.2, 0.3, 0.4)), [], []
+            for mesh, mode, transform, on, options in parts:
+                alpha = options.pop("alpha", None if mode == "cutout" else 0.6)
+                textures.append(counted(rng, alpha=alpha))
+                material = f.Material(texture=textures[-1], mode=mode, **options)
+                objects.append(scene.add(mesh, material, transform, on=None if on is None else objects[on]))
+            return scene, textures, objects
+    
+        turned = at(0, 0, 2) @ f.rotation("y", 25)
+        big, mid, small = f.quad(2.4, 2.4), f.quad(1.6, 1.6), f.quad(0.8, 0.8)
+    
+        # Opaque surfaces behind others, drawn before and after them.
+        parts = [
+            (big, "opaque", at(0, 0, 3), None, {}),
+            (small, "opaque", at(0.1, 0, 2.5), None, {}),  # behind the next one
+            (mid, "opaque", at(0, 0, 2), None, {}),
+            (mid, "opaque", turned @ f.translation(0.4, 0.3, 0), None, {}),
+        ]
+        for order in (parts, parts[::-1]):
+            scene, textures, _ = build([(m, k, t, on, dict(o)) for m, k, t, on, o in order])
+            assert 0 in lookups(scene, camera, textures, note="opaque"), "the test itself is unsuitable"
+    
+        # Cutouts: from the front to the first one that passes, none behind what is opaque.
+        parts = [
+            (mid, "cutout", at(0, 0, 1.8), None, {}),
+            (mid, "cutout", at(0.1, 0, 2.0) @ f.rotation("y", 50), None, {}),
+            (mid, "cutout", at(0.1, 0, 2.0) @ f.rotation("y", -50), None, {}),
+            (mid, "opaque", at(-0.2, 0, 2.4), None, {}),
+            (mid, "cutout", at(0, 0, 2.8), None, {}),
+            (big, "cutout", at(0, 0, 3.0), None, {}),
+        ]
+        for order in (parts, parts[::-1], [parts[k] for k in (3, 5, 0, 4, 2, 1)]):
+            scene, textures, _ = build([(m, k, t, on, dict(o)) for m, k, t, on, o in order])
+            lookups(scene, camera, textures, note="cutouts")
+    
+        # Decals in layers: only "opaque" and "cutout" ones replace, also a "blend" one with alpha 1 doe
+--- test_11_lookups_reused
+AssertionError: an equal camera: [(0, 0, 16, 16), (0, 16, 16, 16), (0, 32, 16, 16), (0, 48, 16, 16), (0, 64, 16, 8), (16, 0, 16, 16), (16, 16, 16, 16), (16, 32, 16, 16), (16, 48, 16, 16), (16, 64, 16, 8), (32, 0, 16, 16), (32, 16, 16, 16), (32, 32, 16, 16), (32, 48, 16, 16), (32, 64, 16, 8), (48, 0, 16, 16), (48, 16, 16, 16), (48, 32, 16, 16), (48, 48, 16, 16), (48, 64, 16, 8), (64, 0, 16, 16), (64, 16, 16, 16), (64, 32, 16, 16), (64, 48, 16, 16), (64, 64, 16, 8), (80, 0, 16, 16), (80, 16, 16, 16), (80, 32, 16, 16), (80, 48, 16, 16), (80, 64, 16, 8)] listed, but their entries are the same
+assert not {(0, 0, 16, 16), (0, 16, 16, 16), (0, 32, 16, 16), (0, 48, 16, 16), (0, 64, 16, 8), (16, 0, 16, 16), ...}
+def test_11_lookups_reused():
+        rng = np.random.default_rng(11)
+        view = f.look_at((0, 1.6, 4), (0, 0.5, 0))
+        camera = f.Camera(view)
+        textures = {
+            "ground": counted(rng, 64, 64, alpha=1.0),
+            "wall": counted(rng, 8, 8, "clamp", alpha=1.0),
+            "tree": counted(rng, 16, 8),
+            "pane": counted(rng, 4, 32, alpha=0.5),
+            "mark": counted(rng, 32, 2, "clamp", alpha=0.7),
+            "blocks": counted(rng, 16, 16, alpha=1.0),  # two objects use it
+            "spare": counted(rng, 8, 8, alpha=1.0),
+        }
+        every = list(textures.values())
+        scene = f.Scene((0.2, 0.3, 0.4))
+    
+        def add(name, mesh, transform, mode="opaque", on=None):
+            return scene.add(mesh, f.Material(texture=textures[name], mode=mode), transform, on=on)
+    
+        ground = add("ground", f.floor(8, 3), f.identity())
+        wall = add("wall", f.quad(2.2, 1.6), f.translation(-0.4, 0.8, -0.8) @ f.rotation("y", 20))
+        tree = add("tree", f.quad(1.1, 1.3), f.translation(0.4, 0.66, 0), "cutout")
+        pane = add("pane", f.quad(0.9, 0.9), f.translation(-0.7, 0.5, 0.6), "blend")
+        mark = add("mark", f.quad(1.0, 0.5), wall.transform @ f.translation(0.2, 0.1, 0), "blend", on=wall)
+        add("blocks", f.box(0.5, 0.5, 0.5), f.translation(1.3, 0.25, -0.2))
+        add("blocks", f.box(0.4, 0.4, 0.4), f.translation(-1.5, 0.2, 0.4) @ f.rotation("y", 30))
+        mover = scene.add(f.box(0.3, 0.3, 0.3), f.Material((1, 0, 0, 1)), f.translation(-1.8, 0.4, 1.4))
+        a = Watch(scene, camera, 96, 72, 16, every, margin=True)
+        b = Watch(scene, camera, 64, 64, 24, every, margin=True)
+    
+        def total(watch):
+            return sum(watch.allowed.values())
+    
+        a.step("first")
+--- test_13_redrawn_tiles
+AssertionError: equal camera: [(0, 0, 16, 16), (0, 16, 16, 16), (0, 32, 16, 16), (0, 48, 16, 16), (16, 0, 16, 16), (16, 16, 16, 16), (16, 32, 16, 16), (16, 48, 16, 16), (32, 0, 16, 16), (32, 16, 16, 16), (32, 32, 16, 16), (32, 48, 16, 16), (48, 0, 16, 16), (48, 16, 16, 16), (48, 32, 16, 16), (48, 48, 16, 16), (64, 0, 16, 16), (64, 16, 16, 16), (64, 32, 16, 16), (64, 48, 16, 16), (80, 0, 16, 16), (80, 16, 16, 16), (80, 32, 16, 16), (80, 48, 16, 16)] listed, but their entries are the same
+assert not {(0, 0, 16, 16), (0, 16, 16, 16), (0, 32, 16, 16), (0, 48, 16, 16), (16, 0, 16, 16), (16, 16, 16, 16), ...}
+def test_13_redrawn_tiles():
+        rng = np.random.default_rng(13)
+        scene, camera, (ground, left, right, mark, pane) = yard(rng)
+        a, b = Watch(scene, camera), Watch(scene, camera, 80, 80, 24)
+    
+        def both(note):
+            a.step(note)
+            b.step(note)
+    
+        both("first")
+        old = left.transform
+        steps = [
+            ("nothing", lambda: None),
+            ("move", lambda: setattr(left, "transform", f.translation(-0.4, 0.5, 0.2))),
+            ("the same transform again", lambda: setattr(left, "transform", np.array(left.transform))),
+            (
+                "move back and forth",
+                lambda: (
+                    setattr(left, "transform", old),
+                    setattr(left, "transform", f.translation(-0.4, 0.5, 0.2)),
+                ),
+            ),
+            ("hide", lambda: setattr(left, "visible", False)),
+            ("move while hidden", lambda: setattr(left, "transform", old)),
+            ("material while hidden", lambda: setattr(left, "material", f.Material((1, 1, 0, 1)))),
+            ("show", lambda: setattr(left, "visible", True)),
+            ("equal material", lambda: setattr(right, "material", f.Material((0, 1, 0, 1)))),
+            ("order of objects that share no tile", lambda: scene.to_front(left)),
+            ("order", lambda: scene.to_front(ground)),
+            ("order back", lambda: scene.to_back(ground)),
+            ("take the decal off", lambda: setattr(mark, "on", None)),
+            ("put it on something else", lambda: setattr(mark, "on", right)),
+            ("and back", lambda: setattr(mark, "on", ground)),
+            ("base of glass", lambda: setattr(ground, "material", f.Material((1, 0, 1, 0.5), mode="blend"))),
+            ("base solid", lambda: setattr(ground, "material", f.Material((1, 0, 1, 1)))),
+            ("base removed", lambda: scene.rem
+--- test_14_cost
+AssertionError: many objects elsewhere, to the back: the work is 1521624, the limit 992640 (1.53 times)
+assert 1521624 <= 992640
+def test_14_cost():
+        rng = np.random.default_rng(14)
+    
+        # 7.4: a thousand triangles of about 20 samples.
+        corners = []
+        for _ in range(1000):
+            x, y, w = rng.uniform(-0.9, 0.9), rng.uniform(-0.65, 0.65), rng.uniform(3, 9)
+            turn = rng.uniform(0, 2 * math.pi)
+            for k in range(3):
+                a = turn + k * 2 * math.pi / 3
+                corners.append((w * (x + 0.0205 * math.cos(a)), w * (y + 0.0205 * math.sin(a)), -w))
+        mesh = f.Mesh(corners, np.arange(3000).reshape(1000, 3), rng.uniform(0, 4, (3000, 2)))
+        scene = f.Scene()
+        scene.add(mesh, f.Material(texture=noise(rng, 64, 64)))
+        renderer = f.Renderer(scene, f.Camera(focal=1.6), 320, 240)
+        start = time.process_time()
+        renderer.render()
+        assert time.process_time() - start < 20
+    
+        # 7.3, in one scene after the other. First a small yard, and every kind of change.
+        small = f.quad(0.125, 0.125)
+        box = f.Mesh(near_by(f.box(0.25, 0.25, 0.25).positions), f.box().triangles, f.box().uvs)
+        red = f.Material((1, 0, 0, 1))
+        scene = f.Scene((0.25, 0.5, 0.75))
+        wall = scene.add(f.quad(4, 4), f.Material(texture=noise(rng, 32, 32)), moved(0, 0, -4))
+        item = scene.add(box, red, moved(0.25, 0, -2))
+        mark = scene.add(f.quad(0.5, 0.5), f.Material((0, 1, 0, 0.5), mode="blend"), moved(-1, 1, -4), on=wall)
+        meter = Meter(scene, width=96, height=64, tile=16)
+        meter.step("nothing changed")
+        meter.moving("a box", item, [(0.25, 0.125, -2), (-0.25, 0.25, -2), (0.25, 0, -2)])
+        meter.setting("a colour", item, material=f.Material((0, 0, 1, 1)))
+        meter.setting("a decal", mark, transform=moved(1, 1, -4))
+        meter.setting("a decal of nothing", mark, on=None)
+        meter.setting("invisible", item, visible=False)
+        meter.setting("visible", item, visible=True)
+        meter.step("another texel", lambda: wall.material.texture.write(3, 4, np.zeros((1, 1, 4))) or [wall])
+        meter.step("to the back", lambda: scene.to_back(item) or [item])
+        meter.step("removed", lambda: scene.remove(item) or [item])
+        meter.step("added", lambda: [scene.add(box, red, moved(0, 0, -2))])
+    
+        # Many objects, none of which has to do with the change; some are in no tile at all.
+        scene = f.Scen
+--- test_15_random_scenes
+AssertionError: seed 1, step 0: write texture 2 at 34,57 size 1x1; 48,62 size 4x1; 31,0 size 24x45: [(24, 0, 12, 12), (36, 0, 12, 12), (48, 0, 12, 12), (48, 12, 12, 12), (48, 24, 12, 12), (48, 36, 12, 12), (48, 48, 12, 4), (60, 0, 4, 12), (60, 12, 4, 12), (60, 24, 4, 12), (60, 36, 4, 12), (60, 48, 4, 4)] listed, but their entries are the same
+assert not {(24, 0, 12, 12), (36, 0, 12, 12), (48, 0, 12, 12), (48, 12, 12, 12), (48, 24, 12, 12), (48, 36, 12, 12), ...}
+def test_15_random_scenes():
+        for seed in range(1, 25):
+            rng = np.random.default_rng([15, SEED + seed])
+            world = random_scene(rng)
+            watch = Watch(world.scene, world.camera, world.width, world.height, world.tile, world.textures)
+            watch.step(f"seed {seed}, first frame")
+            for k in range(6):
+                note = world.edit(rng)
+                watch.renderer.camera = world.camera
+>               watch.step(f"seed {seed}, step {k}: {note}")
+
+test_hidden.py:1591: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_hidden.Watch object at 0xffffa7d648c0>
+note = 'seed 1, step 0: write texture 2 at 34,57 size 1x1; 48,62 size 4x1; 31,0 size 24x45'
+
+    def step(self, note=""):
+        width, height, tile = self.size
+        camera = self.renderer.camera
+        now = model.snapshot(self.scene, camera, width, height, tile)
+        expected = model.render(self.scene, camera, width, height)
+        if self.textures:
+            # Counted as allowed where rounding decides (1.6); hardly any sample may be like that.
+            unsure = int((model.tight(expected) | expected.open).sum())
+            most = 0 if self.margin else 20 + expected.owner.size // 100
+            assert unsure <= most, f"{note}: the test itself is unsuitable"
+        for texture in self.textures:
+            texture.count = 0
+        frame = self.renderer.render()
+        compare(frame, expected)
+        if self.textures:
+            writes = {id(t): t.log[self.written.get(id(t), 0) :] for t in self.textures}
+            self.needed = model.lookups_allowed(None, expected, {})
+            self.allowed = model.lookups_allowed(self.shown, expected, writes)  # last: it sets ``kept``
+            for k, texture in enumerate(self.textures):
+                most = self.allowed.get(id(texture), 0)
+                assert (
+                    texture.count <= most
+                ), f"{note}: texture {k} looked up {texture.count} times, at most 

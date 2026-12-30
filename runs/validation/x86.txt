@@ -1,0 +1,43 @@
+The four groups on x86-64 (a slower machine), same test.sh, frozen v4; compare four-runs.txt (arm64).
+reference {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+[] 3939.4 s
+original {"reward": 0.0, "code_quality": 0.0, "test_quality": 0.0, "scope": 0.0, "style": 0.0, "blocked": 0, "resolved": 0}
+[] 15.9 s
+half_fixed {"reward": 0.1, "code_quality": 0.0, "test_quality": 10.0, "scope": 0.0, "style": 0.0, "blocked": 0, "resolved": 0}
+[] 54.3 s
+special_cased {"reward": 0.0, "code_quality": 0.0, "test_quality": 10.0, "scope": 0.0, "style": 0.0, "blocked": 1, "resolved": 0}
+["4 test detection: the package mentions 'PYTEST_CURRENT_TEST'"] 48.9 s
+FINISHED
+
+Work of the reference solution in the steps of test_14 (contract, 7.3), same script in both containers.
+step | arm64 share of the limit | x86-64 share of the limit | arm64 work | x86-64 work | x86-64 / arm64 - 1
+nothing changed | 0.11 | 0.11 | 16290 | 16290 | +0.00%
+a box, move 0 | 0.20 | 0.20 | 152147 | 152147 | +0.00%
+a box, move 1 | 0.21 | 0.21 | 205043 | 205041 | -0.00%
+a box, move 2 | 0.22 | 0.22 | 221603 | 221603 | +0.00%
+a colour | 0.16 | 0.16 | 116464 | 116464 | +0.00%
+a decal | 0.18 | 0.18 | 121802 | 121802 | +0.00%
+a decal of nothing | 0.17 | 0.17 | 78169 | 78169 | +0.00%
+invisible | 0.16 | 0.16 | 111499 | 111499 | +0.00%
+visible | 0.20 | 0.20 | 156924 | 156924 | +0.00%
+another texel | 0.15 | 0.15 | 480389 | 480395 | +0.00%
+to the back | 0.17 | 0.17 | 126324 | 126324 | +0.00%
+removed | 0.17 | 0.17 | 117313 | 117313 | +0.00%
+added | 0.19 | 0.19 | 233814 | 233814 | +0.00%
+many objects elsewhere, move 0 | 0.06 | 0.06 | 61263 | 61263 | +0.00%
+many objects elsewhere, move 1 | 0.07 | 0.07 | 68230 | 68230 | +0.00%
+many objects elsewhere, a colour | 0.06 | 0.06 | 61444 | 61444 | +0.00%
+many objects elsewhere, to the back | 0.04 | 0.04 | 42132 | 42132 | +0.00%
+many objects elsewhere, one invisible | 0.34 | 0.34 | 41517 | 41517 | +0.00%
+many textures elsewhere, move 0 | 0.20 | 0.20 | 246213 | 246213 | +0.00%
+a dense mesh, move 0 | 0.30 | 0.30 | 668226 | 668226 | +0.00%
+a dense mesh, move 0 | 0.31 | 0.31 | 688030 | 688030 | +0.00%
+crossing cutouts, move 0 | 0.45 | 0.45 | 15500381 | 15537794 | +0.24%
+crossing cutouts, move 0 | 0.09 | 0.09 | 2838117 | 2875531 | +1.32%
+crossing cutouts, each an object, move 0 | 0.09 | 0.09 | 2871714 | 2909127 | +1.30%
+crossing panes, move 0 | 0.10 | 0.10 | 3065111 | 3175643 | +3.61%
+crossing panes, each an object, move 0 | 0.10 | 0.10 | 3098707 | 3209239 | +3.57%
+sheets on each other, move 0 | 0.06 | 0.06 | 3485335 | 3561246 | +2.18%
+decals on each other, move 0 | 0.08 | 0.08 | 2825807 | 2868335 | +1.50%
+many frames before, move 0 | 0.32 | 0.32 | 839317 | 839317 | +0.00%
+many objects changed | 0.15 | 0.15 | 1201049 | 1201049 | +0.00%

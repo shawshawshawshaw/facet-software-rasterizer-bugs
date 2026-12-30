@@ -1,0 +1,107 @@
+reward: 0.9681
+code_quality: 25.0
+test_quality: 21.81
+scope: 25.0
+style: 25.0
+blocked: 0
+resolved: 1
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_perspective_attributes
+  passed test_02_texture_level
+  passed test_03_nearest_and_equal
+  passed test_04_coverage_and_sides
+  passed test_05_near_cut_and_far_points
+  passed test_06_shared_edges
+  passed test_07_lookups_needed
+  passed test_08_cutouts
+  passed test_09_glass
+  passed test_10_decals
+  passed test_11_lookups_reused
+  passed test_12_texture_writes
+  passed test_13_redrawn_tiles
+  passed test_14_cost
+  passed test_15_random_scenes
+
+test_quality:
+{
+  "files": [
+    "tests/test_redraw.py",
+    "tests/test_surfaces.py"
+  ],
+  "mutants_total": 47,
+  "valid_cases": 55,
+  "invalid_cases": 0,
+  "fails_on_original": true,
+  "mutants_killed": {
+    "all_entries_rebuilt": true,
+    "any_change_redraws_all": true,
+    "arguments_in_doubles": false,
+    "base_changes_missed": true,
+    "cutoff_ignored_for_decals": false,
+    "cutouts_all_looked_up": true,
+    "decal_only_near_its_base": true,
+    "decals_all_looked_up": true,
+    "distances_in_doubles": true,
+    "edge_rule_ignores_winding": true,
+    "emptied_tiles_missed": true,
+    "every_object_compared": true,
+    "every_triangle_visited": false,
+    "exact_order_one_by_one": false,
+    "first_of_equal_distances": true,
+    "footprint_not_compared": false,
+    "frame_shares_its_arrays": true,
+    "glass_behind_solid_looked_up": true,
+    "glass_in_draw_order": true,
+    "glass_over_equal_solid": true,
+    "guard_band": false,
+    "hidden_opaque_looked_up": true,
+    "history_scanned": false,
+    "kept_after_write": true,
+    "kept_lost_on_any_write": true,
+    "kept_lost_on_camera_change": true,
+    "kept_lost_on_material_change": true,
+    "kept_lost_on_move": true,
+    "kept_only_in_the_same_tile": true,
+    "level_from_columns_only": true,
+    "looked_up_per_object": true,
+    "looked_up_per_triangle": true,
+    "materials_by_identity": true,
+    "normalised_single_precision_depth": true,
+    "nothing_kept": true,
+    "one_level_per_triangle": true,
+    "order_changes_missed": true,
+    "planes_with_tolerance": true,
+    "rounded_level": true,
+    "sides_ignore_mirroring": true,
+    "snap_in_doubles": true,
+    "surfaces_before_near_kept": false,
+    "texture_writes_missed": true,
+    "triangles_beyond_far_kept": true,
+    "write_checks_one_level_only": false,
+    "write_ignores_wrap": false,
+    "write_misses_odd_ends": true
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 1188,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:

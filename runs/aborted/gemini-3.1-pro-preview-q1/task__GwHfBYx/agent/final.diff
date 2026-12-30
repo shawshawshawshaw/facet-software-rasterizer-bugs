@@ -1,0 +1,12 @@
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/screen.py /app/facet/screen.py
+--- /tmp/.app_before/facet/screen.py	2026-12-29 10:04:34.149082005 +0000
++++ /app/facet/screen.py	2026-12-29 10:15:04.446526006 +0000
+@@ -71,7 +71,7 @@
+         parts = parts[:, rows, columns]
+         # 1/w is linear on the screen, w is not.
+         w = 1 / np.einsum("in,i->n", parts, 1 / self.corners[:, 2])
+-        attributes = np.einsum("in,ij->nj", parts, self.corners[:, 3:])
++        attributes = np.einsum("in,ij->nj", parts, self.corners[:, 3:] / self.corners[:, 2:3]) * w[:, None]
+         return Samples(rows + box[1], columns + box[0], w, attributes)
+ 
+ 

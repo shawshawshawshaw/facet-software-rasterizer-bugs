@@ -1,0 +1,31 @@
+nothing changed                                 0.11      16290   0.0s
+a box, move 0                                   0.20     152096   0.1s
+a box, move 1                                   0.21     204992   0.2s
+a box, move 2                                   0.22     221553   0.2s
+a colour                                        0.16     116435   0.1s
+a decal                                         0.18     121773   0.1s
+a decal of nothing                              0.17      78153   0.1s
+invisible                                       0.16     111469   0.1s
+visible                                         0.20     156890   0.1s
+another texel                                   0.15     480202   0.3s
+to the back                                     0.17     126292   0.1s
+removed                                         0.17     117282   0.1s
+added                                           0.19     233755   0.2s
+many objects elsewhere, move 0                  0.06      61260   3.6s
+many objects elsewhere, move 1                  0.07      68227   3.6s
+many objects elsewhere, a colour                0.06      61441   3.3s
+many objects elsewhere, to the back             0.04      42132   3.4s
+many objects elsewhere, one invisible           0.34      41517   1.9s
+many textures elsewhere, move 0                 0.20     246131   0.9s
+a dense mesh, move 0                            0.30     667939   3.1s
+a dense mesh, move 0                            0.31     687738   3.7s
+crossing cutouts, move 0                        0.45   15497850   4.2s
+crossing cutouts, move 0                        0.09    2837176   0.8s
+crossing cutouts, each an object, move 0        0.09    2870772   0.9s
+crossing panes, move 0                          0.10    3064390   0.8s
+crossing panes, each an object, move 0          0.10    3097987   0.8s
+sheets on each other, move 0                    0.06    3484823   1.0s
+decals on each other, move 0                    0.08    2824772   1.1s
+many frames before, move 0                      0.32     839229   0.3s
+many objects changed                            0.15    1200748   1.9s
+total 41.51762270927429

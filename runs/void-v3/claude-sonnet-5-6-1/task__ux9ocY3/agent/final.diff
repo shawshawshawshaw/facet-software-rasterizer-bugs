@@ -1,0 +1,1842 @@
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/clip.py /app/facet/clip.py
+--- /tmp/.app_before/facet/clip.py	2026-12-29 21:51:05.476753001 +0000
++++ /app/facet/clip.py	1970-01-01 00:00:00.000000000 +0000
+@@ -1,38 +0,0 @@
+-"""Cutting triangles at the near plane."""
+-
+-from __future__ import annotations
+-
+-import numpy as np
+-
+-from .matrix import Array
+-
+-W = 2
+-"""The column that holds the distance in a row ``x, y, w, attributes...``."""
+-
+-
+-def cut(corners: Array, near: float) -> list[Array]:
+-    """The part of a triangle with ``w >= near`` as 0, 1 or 2 triangles.
+-
+-    A corner is a row ``x, y, w, attributes...``. All columns are linear in eye space, so a point on an edge
+-    is a weighted mean of whole rows.
+-    """
+-    inside = corners[:, W] >= near
+-    if inside.all():
+-        return [corners]
+-    points: list[Array] = []
+-    for i in range(3):
+-        k = (i + 1) % 3
+-        if inside[i]:
+-            points.append(corners[i])
+-        if inside[i] and not inside[k]:
+-            points.append(_towards(corners[i], corners[k], near))
+-        elif inside[k] and not inside[i]:
+-            points.append(_towards(corners[k], corners[i], near))
+-    return [np.stack([points[0], points[i], points[i + 1]]) for i in range(1, len(points) - 1)]
+-
+-
+-def _towards(kept: Array, lost: Array, near: float) -> Array:
+-    """The point where the edge from a corner that is kept to one that is not meets the near plane."""
+-    t = (kept[W] - near) / (kept[W] - lost[W])
+-    point: Array = kept + t * (lost - kept)
+-    return point
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/depth.py /app/facet/depth.py
+--- /tmp/.app_before/facet/depth.py	2026-12-29 21:51:05.476753001 +0000
++++ /app/facet/depth.py	1970-01-01 00:00:00.000000000 +0000
+@@ -1,49 +0,0 @@
+-"""The depth buffer of a tile."""
+-
+-from __future__ import annotations
+-
+-import numpy as np
+-from numpy.typing import NDArray
+-
+-from .matrix import Array
+-
+-STEPS = 1 << 24
+-
+-
+-class DepthBuffer:
+-    """The nearest distance so far at every sample, in 24-bit steps of the view's range.
+-
+-    Steps are linear in the distance, so they are the same everywhere between the eye and ``far``.
+-    ``farthest`` is the largest depth in the buffer: whatever lies behind it is not seen at any sample.
+-    """
+-
+-    def __init__(self, height: int, width: int, far: float) -> None:
+-        self.far = far
+-        self.values: NDArray[np.int64] = np.full((height, width), STEPS + 1, dtype=np.int64)
+-        self.farthest = STEPS + 1
+-
+-    def encode(self, w: Array) -> NDArray[np.int64]:
+-        depth: NDArray[np.int64] = np.minimum(w / self.far * STEPS, STEPS + 1).astype(np.int64)
+-        return depth
+-
+-    def hides(self, nearest: float) -> bool:
+-        """Whether a triangle with this nearest point is behind everything in the tile."""
+-        return nearest / self.far * STEPS > self.farthest
+-
+-    def nearer(self, rows: Array, columns: Array, w: Array) -> NDArray[np.bool_]:
+-        closer: NDArray[np.bool_] = self.encode(w) < self.values[rows, columns]
+-        return closer
+-
+-    def close_to(self, rows: Array, columns: Array, w: Array, tolerance: float) -> NDArray[np.bool_]:
+-        """Where ``w`` is the distance in the buffer, up to ``tolerance`` parts of it."""
+-        there = self.distances()[rows, columns]
+-        close: NDArray[np.bool_] = np.abs(w - there) <= tolerance * w
+-        return close
+-
+-    def write(self, rows: Array, columns: Array, w: Array) -> None:
+-        self.values[rows, columns] = self.encode(w)
+-        self.farthest = int(self.values.max())
+-
+-    def distances(self) -> Array:
+-        """The buffer as distances; infinity where nothing was drawn."""
+-        return np.where(self.values > STEPS, np.inf, self.values / STEPS * self.far)
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/painter.py /app/facet/painter.py
+--- /tmp/.app_before/facet/painter.py	2026-12-29 21:51:05.476753001 +0000
++++ /app/facet/painter.py	2026-12-29 21:56:07.421775002 +0000
+@@ -1,113 +1,125 @@
+-"""Drawing the objects of one tile."""
++"""Drawing the objects of one tile (contract, section 5)."""
+ 
+ from __future__ import annotations
+ 
++from collections.abc import Iterator
+ from dataclasses import dataclass
+ 
+ import numpy as np
+ 
+-from .depth import DepthBuffer
+ from .material import Material
+ from .matrix import Array
+ from .raster import Rect
+ from .scene import Object
+-from .screen import Samples, ScreenTriangle
++from .screen import Fragments, Shape, View
+ from .shade import surface_colors
+ 
+-DECAL_TOLERANCE = 1e-3
+-
+ 
+ @dataclass(frozen=True, eq=False)
+ class Drawable:
+-    """An object together with its triangles on the screen."""
++    """An object together with its triangles on the screen and its place in the draw order."""
+ 
+     item: Object
+-    triangles: list[ScreenTriangle]
+-
+-    @property
+-    def nearest(self) -> float:
+-        return min(triangle.nearest for triangle in self.triangles)
++    shape: Shape
++    rank: int
+ 
+ 
+ class TilePainter:
+     """Paints one tile: first what is solid, then decals, then glass."""
+ 
+-    def __init__(self, rect: Rect, near: float, far: float, background: tuple[float, float, float]) -> None:
++    def __init__(self, rect: Rect, view: View, background: tuple[float, float, float]) -> None:
+         self.rect = rect
+-        self.near, self.far = near, far
+-        shape = (rect[3] - rect[1], rect[2] - rect[0])
+-        self.color = np.empty((*shape, 3))
++        self.view = view
++        size = (rect[3] - rect[1], rect[2] - rect[0])
++        self.color = np.empty((*size, 3))
+         self.color[:] = background
+-        self.owner = np.full(shape, -1, dtype=np.int64)
+-        self.depth = DepthBuffer(*shape, far)
++        self.distance = np.full(size, np.inf)
++        self.owner = np.full(size, -1, dtype=np.int64)
++        self._rank = np.full(size, -1, dtype=np.int64)
++        """The place in the draw order of the solid surface shown."""
+ 
+     def paint(self, drawables: list[Drawable]) -> None:
+         """Draw ``drawables``, which are in draw order."""
+-        solid = [d for d in drawables if d.item.on is None and d.item.material.mode != "blend"]
+-        # From near to far, so that most of what is hidden is never shaded.
+-        for drawable in sorted(solid, key=lambda d: d.nearest):
+-            for triangle in drawable.triangles:
+-                self._solid(drawable.item, triangle)
++        solid, decals, glass = [], [], []
+         for drawable in drawables:
+-            if drawable.item.on is not None and drawable.item.on.visible:
+-                for triangle in drawable.triangles:
+-                    self._decal(drawable.item.material, triangle)
+-        glass = [
+-            (triangle, drawable.item.material)
+-            for drawable in drawables
+-            if drawable.item.on is None and drawable.item.material.mode == "blend"
+-            for triangle in drawable.triangles
+-        ]
+-        for triangle, material in sorted(glass, key=lambda pair: -pair[0].center):
+-            self._glass(material, triangle)
+-
+-    def _solid(self, item: Object, triangle: ScreenTriangle) -> None:
+-        if self.depth.hides(triangle.nearest):
+-            return
+-        samples = self._samples(triangle)
+-        if samples is None:
+-            return
+-        samples = samples.only(self.depth.nearer(samples.rows, samples.columns, samples.w))
+-        self.depth.write(samples.rows, samples.columns, samples.w)
+-        colors = surface_colors(triangle, item.material, samples)
+-        if item.material.mode == "cutout":
+-            kept = colors[:, 3] >= item.material.cutoff
+-            samples, colors = samples.only(kept), colors[kept]
+-        self.color[samples.rows, samples.columns] = colors[:, :3]
+-        self.owner[samples.rows, samples.columns] = item.id
+-
+-    def _decal(self, material: Material, triangle: ScreenTriangle) -> None:
+-        """Draw onto the surface that is there, if the decal lies on it."""
+-        samples = self._samples(triangle)
+-        if samples is None:
+-            return
+-        samples = samples.only(self.depth.close_to(samples.rows, samples.columns, samples.w, DECAL_TOLERANCE))
+-        colors = surface_colors(triangle, material, samples)
+-        if material.mode == "cutout":
+-            kept = colors[:, 3] >= material.cutoff
+-            samples, colors = samples.only(kept), colors[kept]
+-        if material.mode != "blend":
+-            colors[:, 3] = 1.0
+-        self._mix(samples, colors)
+-
+-    def _glass(self, material: Material, triangle: ScreenTriangle) -> None:
+-        if self.depth.hides(triangle.nearest):
++            if drawable.item.on is not None:
++                decals.append(drawable)
++            elif drawable.item.material.mode == "blend":
++                glass.append(drawable)
++            else:
++                solid.append(drawable)
++        for drawable in solid:
++            self._solid(drawable)
++        for drawable in decals:
++            self._decal(drawable)
++        self._glass(glass)
++
++    def _fragments(self, drawable: Drawable) -> Iterator[Fragments]:
++        """What is present of each triangle, apart from holes."""
++        either_side = drawable.item.material.double_sided
++        for triangle in drawable.shape.within(self.rect):
++            if either_side or triangle.front:
++                fragments = triangle.fragments(self.rect, self.view)
++                if fragments is not None:
++                    yield fragments
++
++    def _solid(self, drawable: Drawable) -> None:
++        material = drawable.item.material
++        for fragments in self._fragments(drawable):
++            # "<=": of equally distant surfaces, the latest is shown.
++            fragments = fragments.only(fragments.w <= self.distance[fragments.rows, fragments.columns])
++            fragments, colors = _without_holes(material, fragments)
++            where = fragments.rows, fragments.columns
++            self.color[where] = colors[:, :3]
++            self.distance[where] = fragments.w
++            self.owner[where] = drawable.item.id
++            self._rank[where] = drawable.rank
++
++    def _decal(self, drawable: Drawable) -> None:
++        """Draw onto the object that the decal belongs to, wherever that is what is shown."""
++        base, material = drawable.item.on, drawable.item.material
++        assert base is not None
++        for fragments in self._fragments(drawable):
++            fragments = fragments.only(self.owner[fragments.rows, fragments.columns] == base.id)
++            fragments, colors = _without_holes(material, fragments)
++            if material.mode != "blend":
++                colors[:, 3] = 1.0
++            self._mix(fragments.rows, fragments.columns, colors)
++
++    def _glass(self, drawables: list[Drawable]) -> None:
++        """Mix all glass in front of the solid surface, at every sample from the farthest to the nearest."""
++        samples, distances, layers = [], [], []
++        for drawable in drawables:
++            for fragments in self._fragments(drawable):
++                where = fragments.rows, fragments.columns
++                there = self.distance[where]
++                later = drawable.rank > self._rank[where]
++                fragments = fragments.only((fragments.w < there) | ((fragments.w == there) & later))
++                samples.append(fragments.rows * self.color.shape[1] + fragments.columns)
++                distances.append(fragments.w)
++                layers.append(surface_colors(drawable.item.material, fragments))
++        if not samples:
+             return
+-        samples = self._samples(triangle)
+-        if samples is not None:
+-            samples = samples.only(self.depth.nearer(samples.rows, samples.columns, samples.w))
+-            self._mix(samples, surface_colors(triangle, material, samples))
++        sample = np.concatenate(samples)
++        # The sort is stable: of equally distant surfaces, the latest stays last.
++        order = np.lexsort((-np.concatenate(distances), sample))
++        sample, colors = sample[order], np.concatenate(layers)[order]
++        # How many surfaces are mixed at the same sample before this one.
++        turn = np.arange(len(sample)) - np.searchsorted(sample, sample)
++        rows, columns = np.divmod(sample, self.color.shape[1])
++        for k in range(int(turn.max(initial=-1)) + 1):
++            chosen = turn == k
++            self._mix(rows[chosen], columns[chosen], colors[chosen])
+ 
+-    def _mix(self, samples: Samples, colors: Array) -> None:
++    def _mix(self, rows: Array, columns: Array, colors: Array) -> None:
+         alpha = colors[:, 3:]
+-        below = self.color[samples.rows, samples.columns]
+-        self.color[samples.rows, samples.columns] = alpha * colors[:, :3] + (1 - alpha) * below
++        self.color[rows, columns] = alpha * colors[:, :3] + (1 - alpha) * self.color[rows, columns]
++
+ 
+-    def _samples(self, triangle: ScreenTriangle) -> Samples | None:
+-        """The covered samples between near and far; rows and columns count from the tile's corner."""
+-        samples = triangle.samples(self.rect)
+-        if samples is None:
+-            return None
+-        samples = samples.only((samples.w >= self.near) & (samples.w <= self.far))
+-        x0, y0 = self.rect[:2]
+-        return Samples(samples.rows - y0, samples.columns - x0, samples.w, samples.attributes)
++def _without_holes(material: Material, fragments: Fragments) -> tuple[Fragments, Array]:
++    """The fragments that are there, with their surface colours."""
++    colors = surface_colors(material, fragments)
++    if material.mode == "cutout":
++        kept = colors[:, 3] >= material.cutoff
++        fragments, colors = fragments.only(kept), colors[kept]
++    return fragments, colors
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/raster.py /app/facet/raster.py
+--- /tmp/.app_before/facet/raster.py	2026-12-29 21:51:05.476753001 +0000
++++ /app/facet/raster.py	2026-12-29 21:56:07.418775002 +0000
+@@ -1,57 +1,65 @@
+-"""Snapped triangles, the samples they cover and the weights of their corners."""
++"""Snapped triangles and the samples they cover, exactly (contract, 2.2 to 2.3)."""
+ 
+ from __future__ import annotations
+ 
+ import numpy as np
+ from numpy.typing import NDArray
+ 
+-from .matrix import Array
+-
+ SUB = 256
+-GUARD = 1 << 23
+-"""Snapped coordinates stay within +-GUARD, so that products of two of them always fit into 64 bits."""
++"""Snapped coordinates are integers in units of 1/SUB pixel."""
++_HALF = SUB // 2
++_SMALL = 1 << 30
++"""Up to this size of the coordinates, the edge functions fit into 64 bits."""
+ 
+ Rect = tuple[int, int, int, int]
+ """Columns and rows ``x0, y0, x1, y1``; the last two are exclusive."""
+ 
+-
+-def snap(pixels: Array) -> NDArray[np.int64]:
+-    """Pixel coordinates in units of 1/256 pixel."""
+-    snapped: NDArray[np.int64] = np.clip(np.rint(pixels * SUB), -GUARD, GUARD).astype(np.int64)
+-    return snapped
++Point = tuple[int, int]
++Corners = tuple[Point, Point, Point]
+ 
+ 
+-def signed_area(points: NDArray[np.int64]) -> int:
+-    """Twice the area; negative if the corners appear counter-clockwise (rows count downwards)."""
+-    (ax, ay), (bx, by), (cx, cy) = points
+-    return int((bx - ax) * (cy - ay) - (by - ay) * (cx - ax))
++def oriented(a: Point, b: Point, c: Point) -> Corners | None:
++    """The corners in the order that :func:`covered` expects, or None if they lie on one line."""
++    area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
++    if area == 0:
++        return None
++    return (a, b, c) if area > 0 else (a, c, b)
+ 
+ 
+-def sample_box(points: NDArray[np.int64], limits: Rect) -> Rect:
+-    """The part of ``limits`` that can hold samples of the triangle."""
+-    left, top = (points.min(axis=0) // SUB).tolist()
+-    right, bottom = (points.max(axis=0) // SUB + 1).tolist()
+-    return max(limits[0], left), max(limits[1], top), min(limits[2], right), min(limits[3], bottom)
++def sample_box(points: list[Point], width: int, height: int) -> Rect:
++    """The samples of the image that lie in the bounding rectangle of the points."""
++    xs, ys = [x for x, _ in points], [y for _, y in points]
++    x0, y0 = (-((_HALF - min(values)) // SUB) for values in (xs, ys))
++    x1, y1 = ((max(values) - _HALF) // SUB + 1 for values in (xs, ys))
++    return max(x0, 0), max(y0, 0), min(x1, width), min(y1, height)
+ 
+ 
+-def weights(points: NDArray[np.int64], box: Rect) -> tuple[NDArray[np.bool_], Array]:
+-    """Which samples of ``box`` are covered, and the weights of the three corners at each sample.
++def covered(corners: Corners, box: Rect) -> NDArray[np.bool_]:
++    """Which samples of ``box`` the triangle covers, however far away its corners are.
+ 
+-    The weight of a corner is the edge function of the opposite edge, divided by the area. A sample on an edge
+-    belongs to the triangle if that edge is a top or a left one.
++    Every edge limits the columns of a row from one side. A sample on an edge belongs to the triangle if it
++    still does after being moved to the right, and then down, by very little.
+     """
+     x0, y0, x1, y1 = box
+-    area = signed_area(points)
+-    x = np.arange(x0, x1, dtype=np.int64)[None, :] * SUB + SUB // 2
+-    y = np.arange(y0, y1, dtype=np.int64)[:, None] * SUB + SUB // 2
+-    inside = np.ones((y1 - y0, x1 - x0), dtype=np.bool_)
+-    result = np.empty((3, y1 - y0, x1 - x0))
++    small = all(-_SMALL < value < _SMALL for point in corners for value in point)
++    kind = np.int64 if small else object
++    y = np.arange(y0, y1).astype(kind) * SUB + _HALF
++    first = np.full(y1 - y0, x0).astype(kind)
++    end = np.full(y1 - y0, x1).astype(kind)
+     for i in range(3):
+-        (px, py), (qx, qy) = points[(i + 1) % 3], points[(i + 2) % 3]
+-        value = (qx - px) * (y - py) - (qy - py) * (x - px)
+-        top_left = qy < py or (qy == py and qx > px)
+-        if area < 0:
+-            value = -value
+-        inside &= (value >= 0) if top_left else (value > 0)
+-        result[i] = value / abs(area)
+-    return inside, result
++        (px, py), (qx, qy) = corners[i], corners[(i + 1) % 3]
++        dx, dy = qx - px, qy - py
++        owned = dy < 0 or (dy == 0 and dx > 0)
++        # A sample at x in this row is inside if dy * (x - px) <= room.
++        room = dx * (y - py) - (0 if owned else 1)
++        if dy > 0:
++            end = np.minimum(end, (px + room // dy - _HALF) // SUB + 1)
++        elif dy < 0:
++            first = np.maximum(first, -((_HALF - px + (-room) // dy) // SUB))
++        else:
++            end = np.where(room >= 0, end, x0)
++    columns = np.arange(x0, x1)
++    low = np.clip(first, x0, x1).astype(np.int64)
++    high = np.clip(end, x0, x1).astype(np.int64)
++    inside: NDArray[np.bool_] = (columns >= low[:, None]) & (columns < high[:, None])
++    return inside
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/renderer.py /app/facet/renderer.py
+--- /tmp/.app_before/facet/renderer.py	2026-12-29 21:51:05.476753001 +0000
++++ /app/facet/renderer.py	2026-12-29 22:54:09.016687003 +0000
+@@ -8,11 +8,17 @@
+ from numpy.typing import NDArray
+ 
+ from .camera import Camera
++from .material import Material
+ from .matrix import Array
+ from .painter import Drawable, TilePainter
+ from .raster import SUB, Rect
+-from .scene import Scene
+-from .screen import ScreenTriangle, screen_triangles
++from .scene import Object, Scene
++from .screen import Shape, View
++
++Lens = tuple[bytes, float, float, float]
++
++Listed = tuple[int, bytes, Material, int, int | None]
++"""An object in the entry of a tile: id, transform, material, writes to its texture and base (7.2)."""
+ 
+ 
+ @dataclass(frozen=True, eq=False)
+@@ -26,7 +32,11 @@
+ 
+ 
+ class Renderer:
+-    """Renders one scene again and again. The scene and ``camera`` may change in between."""
++    """Renders one scene again and again. The scene and ``camera`` may change in between.
++
++    A renderer only reads the scene. To find out what changed, it compares the entry of every tile with the
++    one it drew last.
++    """
+ 
+     def __init__(self, scene: Scene, camera: Camera, width: int, height: int, tile: int = 32) -> None:
+         if not isinstance(scene, Scene):
+@@ -43,8 +53,12 @@
+         self._owner = np.full((height, width), -1, dtype=np.int64)
+         self._across = -(-self._width // self._tile)
+         self._down = -(-self._height // self._tile)
+-        self._triangles: dict[int, list[ScreenTriangle]] = {}
+-        """The triangles of every object that is drawn, by id."""
++        self._seen: tuple[Lens, tuple[float, float, float]] | None = None
++        """Camera and background of the last frame."""
++        self._entries: list[list[Listed]] = []
++        """The entry of every tile in the last frame."""
++        self._shapes: dict[int, tuple[tuple[Lens, bytes], Shape]] = {}
++        """The triangles of every visible object by id, with the camera and transform they were made for."""
+ 
+     @property
+     def scene(self) -> Scene:
+@@ -59,7 +73,6 @@
+         if not isinstance(value, Camera):
+             raise ValueError("camera must be a Camera")
+         self._camera = value
+-        self._everything = True
+ 
+     @property
+     def size(self) -> tuple[int, int]:
+@@ -68,55 +81,69 @@
+ 
+     def render(self) -> Frame:
+         """The scene as it is now."""
+-        changed = self._scene._take_changes()
+-        if self._everything:
+-            changed = set(self._scene.objects)
+-            self._triangles.clear()
+-        stale = set(range(self._across * self._down)) if self._everything else set()
+-        for item in changed:
+-            triangles = []
+-            if item.visible and item in self._scene.objects:
+-                triangles = screen_triangles(item, self._camera, self._width, self._height)
+-            if triangles:
+-                self._triangles[item.id] = triangles
+-                stale |= self._tiles_of(triangles)
+-            else:
+-                stale |= self._tiles_of(self._triangles.pop(item.id, []))
+-        drawables = [
+-            Drawable(item, self._triangles[item.id])
+-            for item in self._scene.objects
+-            if item.id in self._triangles
+-        ]
+-        tiles_of = [self._tiles_of(drawable.triangles) for drawable in drawables]
++        camera = self._camera
++        lens = _numbers(camera.view), camera.focal, camera.near, camera.far
++        seen = lens, self._scene.background
++        view = View(camera, self._width, self._height)
++        count = self._across * self._down
++        entries: list[list[Listed]] = [[] for _ in range(count)]
++        drawn: list[list[Drawable]] = [[] for _ in range(count)]
++        shapes = {}
++        for rank, item in enumerate(self._scene.objects):
++            if not item.visible:
++                continue
++            transform = _numbers(item.transform)
++            known = self._shapes.get(item.id)
++            if known is None or known[0] != (lens, transform):
++                known = (lens, transform), Shape(item, view)
++            shapes[item.id] = known
++            drawable, listed = Drawable(item, known[1], rank), _listed(item, transform)
++            for index in self._touched(known[1]):
++                entries[index].append(listed)
++                drawn[index].append(drawable)
++        everything = seen != self._seen
+         rects = []
+-        for index in sorted(stale):
+-            rect = self._rect(index)
+-            self._draw(rect, [d for d, tiles in zip(drawables, tiles_of, strict=True) if index in tiles])
+-            rects.append((rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1]))
+-        self._everything = False
+-        return Frame(self._color, self._distance, self._owner, tuple(rects))
+-
+-    def _tiles_of(self, triangles: list[ScreenTriangle]) -> set[int]:
+-        """The tiles that the triangles may be seen in."""
++        for index in range(count):
++            if everything or entries[index] != self._entries[index]:
++                rect = self._rect(index)
++                self._draw(rect, view, drawn[index])
++                rects.append((rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1]))
++        self._seen, self._entries, self._shapes = seen, entries, shapes
++        return Frame(self._color.copy(), self._distance.copy(), self._owner.copy(), tuple(rects))
++
++    def _touched(self, shape: Shape) -> list[int]:
++        """The tiles whose rectangle, borders included, meets the rectangle of the shape."""
++        if shape.bounds is None:
++            return []
++        left, top, right, bottom = shape.bounds
++        if right < 0 or bottom < 0 or left > self._width * SUB or top > self._height * SUB:
++            return []
+         side = self._tile * SUB
+-        found: set[int] = set()
+-        for triangle in triangles:
+-            left, top = (triangle.points.min(axis=0) // side).tolist()
+-            right, bottom = (triangle.points.max(axis=0) // side).tolist()
+-            for row in range(max(top, 0), min(bottom, self._down - 1) + 1):
+-                first = row * self._across
+-                found.update(range(first + max(left, 0), first + min(right, self._across - 1) + 1))
+-        return found
++        columns = range(max(-(-left // side) - 1, 0), min(right // side + 1, self._across))
++        rows = range(max(-(-top // side) - 1, 0), min(bottom // side + 1, self._down))
++        return [row * self._across + column for row in rows for column in columns]
+ 
+     def _rect(self, index: int) -> Rect:
+         y, x = divmod(index, self._across)
+         x0, y0 = x * self._tile, y * self._tile
+         return x0, y0, min(x0 + self._tile, self._width), min(y0 + self._tile, self._height)
+ 
+-    def _draw(self, rect: Rect, drawables: list[Drawable]) -> None:
+-        painter = TilePainter(rect, self._camera.near, self._camera.far, self._scene.background)
++    def _draw(self, rect: Rect, view: View, drawables: list[Drawable]) -> None:
++        painter = TilePainter(rect, view, self._scene.background)
+         painter.paint(drawables)
+         x0, y0, x1, y1 = rect
+         self._color[y0:y1, x0:x1] = painter.color
+-        self._distance[y0:y1, x0:x1] = painter.depth.distances()
++        self._distance[y0:y1, x0:x1] = painter.distance
+         self._owner[y0:y1, x0:x1] = painter.owner
++
++
++def _numbers(matrix: Array) -> bytes:
++    """A matrix as something that compares by value."""
++    return (matrix + 0.0).tobytes()  # -0.0 + 0.0 is 0.0.
++
++
++def _listed(item: Object, transform: bytes) -> Listed:
++    """What the entry of a tile says about an object. Its mesh never changes, so the id stands for it."""
++    texture = item.material.texture
++    writes = 0 if texture is None else texture._writes
++    return item.id, transform, item.material, writes, None if item.on is None else item.on.id
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/scene.py /app/facet/scene.py
+--- /tmp/.app_before/facet/scene.py	2026-12-29 21:51:05.476753001 +0000
++++ /app/facet/scene.py	2026-12-29 21:56:07.462775002 +0000
+@@ -45,7 +45,6 @@
+         if not isinstance(value, Material):
+             raise ValueError("material must be a Material")
+         self._material = value
+-        self._scene._changed(self)
+ 
+     @property
+     def transform(self) -> Array:
+@@ -55,7 +54,6 @@
+     @transform.setter
+     def transform(self, value: ArrayLike) -> None:
+         self._transform = affine(value, "transform")
+-        self._scene._changed(self)
+ 
+     @property
+     def visible(self) -> bool:
+@@ -64,7 +62,6 @@
+     @visible.setter
+     def visible(self, value: bool) -> None:
+         self._visible = bool(value)
+-        self._scene._changed(self)
+ 
+     @property
+     def on(self) -> Object | None:
+@@ -76,7 +73,6 @@
+         if value is not None and (value is self or value._on is not None or value not in self._scene.objects):
+             raise ValueError("a decal must be on another object of its scene that is no decal")
+         self._on = value
+-        self._scene._changed(self)
+ 
+ 
+ class Scene:
+@@ -85,7 +81,6 @@
+     def __init__(self, background: Sequence[float] = (0.0, 0.0, 0.0)) -> None:
+         self._objects: list[Object] = []
+         self._made = 0
+-        self._changes: set[Object] = set()
+         self._background = _color(background)
+ 
+     @property
+@@ -119,12 +114,10 @@
+         item.visible = visible
+         self._made += 1
+         self._objects.append(item)
+-        self._changed(item)
+         return item
+ 
+     def remove(self, item: Object) -> None:
+         self._objects.pop(self._index(item))
+-        self._changed(item)
+ 
+     def to_front(self, item: Object) -> None:
+         """Make ``item`` the last in the draw order."""
+@@ -134,15 +127,6 @@
+         """Make ``item`` the first in the draw order."""
+         self._objects.insert(0, self._objects.pop(self._index(item)))
+ 
+-    def _changed(self, item: Object) -> None:
+-        """Note that ``item`` has to be drawn again."""
+-        self._changes.add(item)
+-
+-    def _take_changes(self) -> set[Object]:
+-        """The objects that changed since the last call."""
+-        changes, self._changes = self._changes, set()
+-        return changes
+-
+     def _index(self, item: Object) -> int:
+         for index, candidate in enumerate(self._objects):
+             if candidate is item:
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/screen.py /app/facet/screen.py
+--- /tmp/.app_before/facet/screen.py	2026-12-29 21:51:05.476753001 +0000
++++ /app/facet/screen.py	2026-12-29 21:56:25.951775011 +0000
+@@ -1,91 +1,208 @@
+-"""Objects as a camera sees them: triangles on the screen and the tiles they lie in."""
++"""Objects as a camera sees them: cut and snapped triangles and the surface at their samples.
++
++Every number of double precision is a fraction whose denominator is a power of two. So the corners of a
++triangle and the near distance are integers in a common unit, and with these the cut, the snapped points and
++the plane are computed without any rounding before the last step.
++"""
+ 
+ from __future__ import annotations
+ 
+-import math
+ from dataclasses import dataclass
+ 
+ import numpy as np
+ from numpy.typing import NDArray
+ 
+ from .camera import Camera
+-from .clip import cut
+ from .matrix import Array
+-from .raster import Rect, sample_box, signed_area, snap, weights
++from .raster import Corners, Point, Rect, covered, oriented, sample_box
+ from .scene import Object
+ 
++Vertex = tuple[int, int, int]
++"""Eye-space ``x, y, z``, or, for a point to be projected, ``x, y, w`` up to a common factor."""
++
++
++class View:
++    """A camera together with the size of the image."""
++
++    def __init__(self, camera: Camera, width: int, height: int) -> None:
++        self.matrix = camera.view
++        self.near, self.far = camera.near, camera.far
++        self.width, self.height = width, height
++        self.scale = camera.focal * height / 2
++
++    def snap(self, point: Vertex) -> Point:
++        """The projected point in units of 1/256 pixel: ``floor(256 * X + 1/2)``, and the same for Y."""
++        x, y, w = point
++        numerator, denominator = self.scale.as_integer_ratio()
++        unit = denominator * w
++        return (
++            ((256 * self.width + 1) * unit + 512 * numerator * x) // (2 * unit),
++            ((256 * self.height + 1) * unit - 512 * numerator * y) // (2 * unit),
++        )
++
+ 
+ @dataclass(frozen=True, eq=False)
+-class Samples:
+-    """The samples of a rectangle that a triangle covers."""
++class Fragments:
++    """The surface at some samples; ``rows`` and ``columns`` count from the corner of a rectangle."""
+ 
+     rows: NDArray[np.int64]
+     columns: NDArray[np.int64]
+     w: Array
+     attributes: Array
++    """Rows ``u, v, r, g, b, a``."""
++    slopes: Array
++    """The derivatives ``du/dX, dv/dX, du/dY, dv/dY``, shape ``(n, 2, 2)``."""
++
++    def only(self, chosen: NDArray[np.bool_]) -> Fragments:
++        return Fragments(
++            self.rows[chosen],
++            self.columns[chosen],
++            self.w[chosen],
++            self.attributes[chosen],
++            self.slopes[chosen],
++        )
+ 
+-    def only(self, chosen: NDArray[np.bool_]) -> Samples:
+-        return Samples(self.rows[chosen], self.columns[chosen], self.w[chosen], self.attributes[chosen])
+ 
++@dataclass(frozen=True, eq=False)
++class Triangle:
++    """A triangle of a mesh that may cover samples of the image."""
+ 
+-class ScreenTriangle:
+-    """A projected triangle in front of the near plane.
+-
+-    ``corners`` has the rows ``x, y, w, u, v, r, g, b, a``, with x and y in eye space.
+-    """
+-
+-    __slots__ = ("area", "corners", "points")
+-
+-    def __init__(self, corners: Array, camera: Camera, width: int, height: int) -> None:
+-        scale = camera.focal * height / 2
+-        x = width / 2 + scale * corners[:, 0] / corners[:, 2]
+-        y = height / 2 - scale * corners[:, 1] / corners[:, 2]
+-        self.corners = corners
+-        self.points = snap(np.stack([x, y], axis=1))
+-        self.area = signed_area(self.points)
+-
+-    @property
+-    def nearest(self) -> float:
+-        return float(self.corners[:, 2].min())
+-
+-    @property
+-    def center(self) -> float:
+-        """The distance of the middle of the triangle."""
+-        return float(self.corners[:, 2].mean())
+-
+-    def texels_per_pixel(self, width: int, height: int) -> float:
+-        """The number of texels along a pixel's side if the texture has the given size."""
+-        (ax, ay), (bx, by), (cx, cy) = self.corners[:, 3:5]
+-        texels = abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) * width * height
+-        return math.sqrt(texels / (abs(self.area) / 65536))
+-
+-    def samples(self, limits: Rect) -> Samples | None:
+-        """The covered samples in ``limits`` with their distances and attributes."""
+-        box = sample_box(self.points, limits)
+-        if box[0] >= box[2] or box[1] >= box[3]:
++    parts: list[Corners]
++    """What is left of it after the cut: one or two snapped triangles."""
++    box: Rect
++    front: bool
++    """Whether the eye is in front of its plane."""
++    plane: Array
++    """Rows ``n, f, g``: at the point ``p`` of the plane ``n·p = 1``, and ``f·p``, ``g·p`` are the weights
++    of the corners 1 and 2."""
++    base: Array
++    """The attributes of corner 0."""
++    steps: Array
++    """The differences from those to the attributes of the corners 1 and 2."""
++
++    def fragments(self, rect: Rect, view: View) -> Fragments | None:
++        """The samples of ``rect`` that are covered and lie between near and far."""
++        x0, y0 = max(rect[0], self.box[0]), max(rect[1], self.box[1])
++        x1, y1 = min(rect[2], self.box[2]), min(rect[3], self.box[3])
++        if x0 >= x1 or y0 >= y1:
+             return None
+-        inside, parts = weights(self.points, box)
++        inside = covered(self.parts[0], (x0, y0, x1, y1))
++        for part in self.parts[1:]:
++            inside |= covered(part, (x0, y0, x1, y1))
+         rows, columns = np.nonzero(inside)
+         if not len(rows):
+             return None
+-        parts = parts[:, rows, columns]
+-        # 1/w is linear on the screen, w is not.
+-        w = 1 / np.einsum("in,i->n", parts, 1 / self.corners[:, 2])
+-        attributes = np.einsum("in,ij->nj", parts, self.corners[:, 3:])
+-        return Samples(rows + box[1], columns + box[0], w, attributes)
+-
+-
+-def screen_triangles(item: Object, camera: Camera, width: int, height: int) -> list[ScreenTriangle]:
+-    """The triangles of an object that may be seen, in the order of the mesh."""
+-    matrix = camera.view @ item.transform
+-    mesh = item.mesh
+-    eye = np.einsum("ij,nj->ni", matrix[:3, :3], mesh.positions) + matrix[:3, 3]
+-    vertices = np.concatenate([eye[:, :2], 0.0 - eye[:, 2:], mesh.uvs, mesh.colors], axis=1)
+-    found = []
+-    for corners in vertices[mesh.triangles]:
+-        for part in cut(corners, camera.near):
+-            triangle = ScreenTriangle(part, camera, width, height)
+-            if triangle.area == 0 or (triangle.area > 0 and not item.material.double_sided):
++        rows, columns = rows + y0, columns + x0
++        # The ray through a sample is (dx, dy, -1) times the distance.
++        dx = (columns + 0.5 - view.width / 2) / view.scale
++        dy = (view.height / 2 - rows - 0.5) / view.scale
++        with np.errstate(all="ignore"):
++            inverse, first, second = (a * dx + b * dy - c for a, b, c in self.plane)
++            w = 1 / inverse
++        present = (w >= view.near) & (w <= view.far)
++        if not present.any():
++            return None
++        rows, columns, w = rows[present], columns[present], w[present]
++        weights = np.stack([first[present], second[present]], axis=1) * w[:, None]
++        change = weights @ self.steps
++        n, f, g = self.plane
++        along = np.empty((len(w), 2, 2))
++        for axis, sign in enumerate((1.0, -1.0)):
++            linear = f[axis] * self.steps[0, :2] + g[axis] * self.steps[1, :2]
++            along[:, axis] = sign * (w / view.scale)[:, None] * (linear - n[axis] * change[:, :2])
++        return Fragments(rows - rect[1], columns - rect[0], w, self.base + change, along)
++
++
++class Shape:
++    """The triangles of one object on the screen."""
++
++    def __init__(self, item: Object, view: View) -> None:
++        mesh = item.mesh
++        matrix = view.matrix @ item.transform
++        position = mesh.positions
++        eye = matrix[:3, 3] + sum(position[:, k : k + 1] * matrix[:3, k] for k in range(3))
++        mirrored = np.linalg.slogdet(view.matrix[:3, :3])[0] * np.linalg.slogdet(item.transform[:3, :3])[0]
++        attributes = np.concatenate([mesh.uvs, mesh.colors], axis=1)
++        self.triangles: list[Triangle] = []
++        points: list[Point] = []
++        for index, values in zip(mesh.triangles, attributes[mesh.triangles], strict=True):
++            (a, b, c), near, unit = _integers(eye[index].ravel().tolist(), view.near)
++            polygon = [view.snap(point) for point in _cut((a, b, c), near)]
++            if not polygon:
++                continue
++            points += polygon
++            parts = [
++                part
++                for i in range(1, len(polygon) - 1)
++                if (part := oriented(polygon[0], polygon[i], polygon[i + 1])) is not None
++            ]
++            box = sample_box(polygon, view.width, view.height)
++            if not parts or box[0] >= box[2] or box[1] >= box[3]:
++                continue
++            found = _plane(a, b, c, unit)
++            if found is None:
+                 continue
+-            found.append(triangle)
+-    return found
++            plane, volume = found
++            steps = values[1:] - values[0]
++            front = (volume < 0) == (mirrored > 0)
++            self.triangles.append(Triangle(parts, box, front, plane, values[0], steps))
++        self.boxes = np.array([t.box for t in self.triangles], dtype=np.int64).reshape(-1, 4)
++        self.bounds: Rect | None = None
++        """The rectangle of all snapped points, in units of 1/256 pixel."""
++        if points:
++            xs, ys = [x for x, _ in points], [y for _, y in points]
++            self.bounds = min(xs), min(ys), max(xs), max(ys)
++
++    def within(self, rect: Rect) -> list[Triangle]:
++        """The triangles that may cover samples of ``rect``, in the order of the mesh."""
++        left, top, right, bottom = self.boxes.T
++        near_by = (left < rect[2]) & (right > rect[0]) & (top < rect[3]) & (bottom > rect[1])
++        return [self.triangles[i] for i in np.flatnonzero(near_by)]
++
++
++def _integers(coordinates: list[float], near: float) -> tuple[tuple[Vertex, Vertex, Vertex], int, int]:
++    """Three corners and the near distance as multiples of ``1 / unit``."""
++    ratios = [value.as_integer_ratio() for value in (*coordinates, near)]
++    unit = max(denominator for _, denominator in ratios)
++    whole = [numerator * (unit // denominator) for numerator, denominator in ratios]
++    a, b, c = ((whole[i], whole[i + 1], whole[i + 2]) for i in (0, 3, 6))
++    return (a, b, c), whole[9], unit
++
++
++def _cut(corners: tuple[Vertex, Vertex, Vertex], near: int) -> list[Vertex]:
++    """The points ``x, y, w`` of the part of a triangle with ``w >= near`` (contract, 2.1)."""
++    points: list[Vertex] = []
++    for i in range(3):
++        start, end = corners[i], corners[(i + 1) % 3]
++        kept = -start[2] >= near
++        if kept:
++            points.append((start[0], start[1], -start[2]))
++        if kept != (-end[2] >= near):
++            # From the end that is kept, so that both triangles of an edge get the same point.
++            (kx, ky, kz), (lx, ly, lz) = (start, end) if kept else (end, start)
++            to_keep, to_lose = near + lz, -kz - near
++            points.append(
++                (kx * to_keep + lx * to_lose, ky * to_keep + ly * to_lose, (lz - kz) * near),
++            )
++    return points
++
++
++def _cross(a: Vertex, b: Vertex) -> Vertex:
++    return a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
++
++
++def _plane(a: Vertex, b: Vertex, c: Vertex, unit: int) -> tuple[Array, int] | None:
++    """The rows of :attr:`Triangle.plane` and six times the signed volume of the triangle and the eye.
++
++    None if the plane goes through the eye.
++    """
++    bc, ca, ab = _cross(b, c), _cross(c, a), _cross(a, b)
++    volume = a[0] * bc[0] + a[1] * bc[1] + a[2] * bc[2]
++    if volume == 0:
++        return None
++    normal = [bc[k] + ca[k] + ab[k] for k in range(3)]
++    try:
++        rows = [[value * unit / volume for value in row] for row in (normal, ca, ab)]
++    except OverflowError:  # It goes through the eye up to rounding.
++        return None
++    return np.array(rows), volume
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/shade.py /app/facet/shade.py
+--- /tmp/.app_before/facet/shade.py	2026-12-29 21:51:05.477753001 +0000
++++ /app/facet/shade.py	2026-12-29 21:56:07.421775002 +0000
+@@ -1,28 +1,37 @@
+-"""The colour of a surface at its samples."""
++"""The colour of a surface at its samples (contract, 4.3 and 4.4)."""
+ 
+ from __future__ import annotations
+ 
+-import math
+-
+ import numpy as np
+ 
+ from .material import Material
+ from .matrix import Array
+-from .screen import Samples, ScreenTriangle
++from .screen import Fragments
++from .texture import Texture
+ 
+ 
+-def surface_colors(triangle: ScreenTriangle, material: Material, samples: Samples) -> Array:
++def surface_colors(material: Material, fragments: Fragments) -> Array:
+     """RGBA at each sample: material, vertex colours and texture multiplied."""
+-    colors: Array = samples.attributes[:, 2:] * np.array(material.color)
+-    texture = material.texture
+-    if texture is not None:
+-        k = level_for(triangle.texels_per_pixel(texture.width, texture.height), texture.levels)
+-        colors = colors * texture.fetch(k, samples.attributes[:, 0], samples.attributes[:, 1])
++    colors: Array = fragments.attributes[:, 2:] * np.array(material.color)
++    if material.texture is not None:
++        colors = colors * _filtered(material.texture, fragments)
+     return colors
+ 
+ 
+-def level_for(texels_per_pixel: float, levels: int) -> int:
+-    """The level whose texels are about as large as a pixel."""
+-    if texels_per_pixel <= 1:
+-        return 0
+-    return min(round(math.log2(texels_per_pixel)), levels - 1)
++def _filtered(texture: Texture, fragments: Fragments) -> Array:
++    """The texture mixed from the two levels whose texels are about as large as a pixel."""
++    size = np.array([texture.width, texture.height])
++    lengths = np.linalg.norm(fragments.slopes * size, axis=2)
++    last = texture.levels - 1
++    level = np.log2(np.clip(lengths.max(axis=1), 1.0, 2.0**last))
++    lower = np.floor(level).astype(np.int64)
++    u, v = fragments.attributes[:, 0], fragments.attributes[:, 1]
++    result = np.empty((len(level), 4))
++    for k in np.unique(lower).tolist():
++        chosen = lower == k
++        value = texture.fetch(k, u[chosen], v[chosen])
++        if k < last:
++            part = (level[chosen] - k)[:, None]
++            value = value + part * (texture.fetch(k + 1, u[chosen], v[chosen]) - value)
++        result[chosen] = value
++    return result
+diff -ruN -x target -x __pycache__ /tmp/.app_before/facet/texture.py /app/facet/texture.py
+--- /tmp/.app_before/facet/texture.py	2026-12-29 21:51:05.477753001 +0000
++++ /app/facet/texture.py	2026-12-29 21:56:07.462775002 +0000
+@@ -20,7 +20,7 @@
+ class Texture:
+     """RGBA pixels of shape (height, width, 4); both sides are powers of two up to 256."""
+ 
+-    __slots__ = ("_levels", "_wrap")
++    __slots__ = ("_levels", "_wrap", "_writes")
+ 
+     def __init__(self, pixels: ArrayLike, wrap: str = "repeat") -> None:
+         level = _pixels(pixels)
+@@ -30,9 +30,9 @@
+         if wrap not in ("repeat", "clamp"):
+             raise ValueError("wrap must be 'repeat' or 'clamp'")
+         self._wrap = wrap
+-        self._levels = [level]
+-        while self._levels[-1].shape[:2] != (1, 1):
+-            self._levels.append(halved(self._levels[-1]))
++        self._levels = _chain(level)
++        self._writes = 0
++        """How often :meth:`write` has changed the texture; renderers compare it."""
+ 
+     @property
+     def wrap(self) -> str:
+@@ -63,36 +63,40 @@
+         height, width = new.shape[:2]
+         if x < 0 or y < 0 or x + width > self.width or y + height > self.height:
+             raise ValueError("the rectangle must lie inside the texture")
+-        self._levels[0][y : y + height, x : x + width] = new
+-        for k in range(1, len(self._levels)):
+-            above, level = self._levels[k - 1], self._levels[k]
+-            if above.shape[1] > 1:
+-                x, width = x // 2, max(width // 2, 1)
+-            if above.shape[0] > 1:
+-                y, height = y // 2, max(height // 2, 1)
+-            columns, rows = above.shape[1] // level.shape[1], above.shape[0] // level.shape[0]
+-            part = above[y * rows : (y + height) * rows, x * columns : (x + width) * columns]
+-            level[y : y + height, x : x + width] = halved(part)
++        level = self._levels[0].copy()
++        level[y : y + height, x : x + width] = new
++        self._levels = _chain(level)
++        self._writes += 1
+ 
+     def fetch(self, k: int, u: Array, v: Array) -> Array:
+         """Level ``k`` read at the coordinates ``u``, ``v``; the result has a last axis of 4."""
+         level = self._levels[k]
+-        rows, row_part = self._neighbours(v, level.shape[0])
+-        columns, column_part = self._neighbours(u, level.shape[1])
+-        s, t = column_part[:, None], row_part[:, None]
+-        upper = level[rows[0], columns[0]] * (1 - s) + level[rows[0], columns[1]] * s
+-        lower = level[rows[1], columns[0]] * (1 - s) + level[rows[1], columns[1]] * s
+-        result: Array = upper * (1 - t) + lower * t
++        (top, bottom), row_part = self._neighbours(v, level.shape[0])
++        (left, right), column_part = self._neighbours(u, level.shape[1])
++        s, t = column_part[..., None], row_part[..., None]
++        upper = level[top, left] + s * (level[top, right] - level[top, left])
++        lower = level[bottom, left] + s * (level[bottom, right] - level[bottom, left])
++        result: Array = upper + t * (lower - upper)
+         return result
+ 
+     def _neighbours(self, coordinate: Array, size: int) -> tuple[tuple[Array, Array], Array]:
+         """The two texels next to each coordinate along one axis, and the weight of the second."""
+         position = coordinate * size - 0.5
+-        index = position.astype(np.int64)
+-        part = position - index
++        # Bring the position near the texture first, so that it surely fits into an integer.
++        position = np.mod(position, size) if self._wrap == "repeat" else np.clip(position, -1, size)
++        below = np.floor(position)
++        index = below.astype(np.int64)
+         if self._wrap == "repeat":
+-            return (index % size, (index + 1) % size), part
+-        return (np.clip(index, 0, size - 1), np.clip(index + 1, 0, size - 1)), part
++            return (index % size, (index + 1) % size), position - below
++        return (np.clip(index, 0, size - 1), np.clip(index + 1, 0, size - 1)), position - below
++
++
++def _chain(level: Array) -> list[Array]:
++    """``level`` and all smaller levels down to a single texel."""
++    levels = [level]
++    while levels[-1].shape[:2] != (1, 1):
++        levels.append(halved(levels[-1]))
++    return levels
+ 
+ 
+ def _pixels(value: ArrayLike) -> Array:
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tests/test_composition.py /app/tests/test_composition.py
+--- /tmp/.app_before/tests/test_composition.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/tests/test_composition.py	2026-12-29 22:41:42.175537004 +0000
+@@ -0,0 +1,181 @@
++"""What a sample shows where several surfaces meet (contract, section 5)."""
++
++import numpy as np
++import pytest
++
++from facet import Camera, Frame, Material, Mesh, Renderer, Scene, Texture, quad, rotation, translation
++
++CAMERA = Camera(focal=2.0, near=0.001, far=10_000_000.0)
++RED, GREEN, BLUE = (Material((r, g, b, 1)) for r, g, b in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
++
++
++def glass(r: float, g: float, b: float, a: float = 0.5) -> Material:
++    return Material((r, g, b, a), mode="blend")
++
++
++def render(scene: Scene) -> Frame:
++    return Renderer(scene, CAMERA, 32, 32).render()
++
++
++def middle(scene: Scene) -> list[float]:
++    return [round(float(c), 5) for c in render(scene).color[16, 16]]
++
++
++def holes(mode: str = "cutout") -> Material:
++    """White with a transparent left half."""
++    pixels = np.ones((1, 2, 4))
++    pixels[0, 0, 3] = 0
++    return Material(texture=Texture(pixels, "clamp"), mode=mode)
++
++
++@pytest.mark.parametrize("distance", [0.002, 0.1, 30.0, 5000.0, 9_000_000.0])
++@pytest.mark.parametrize("front_first", [False, True])
++def test_a_difference_of_a_few_millionths_decides(distance: float, front_first: bool) -> None:
++    scene = Scene()
++    sheets = [(RED, distance), (GREEN, distance * (1 + 4e-6))]
++    ids = {}
++    for material, w in sheets if front_first else sheets[::-1]:
++        turned = translation(0, 0, -w) @ rotation("y", 40)
++        # Scaled about the eye, the two sheets look the same and lie one behind the other everywhere.
++        ids[material] = scene.add(quad(w, w), material, turned).id
++    frame = render(scene)
++    seen = frame.owner >= 0
++    assert seen.sum() > 100
++    assert (frame.owner[seen] == ids[RED]).all()
++
++
++def test_of_equally_distant_surfaces_the_latest_is_shown() -> None:
++    scene = Scene()
++    placed = translation(0, 0, -2) @ rotation("y", 25)
++    first = scene.add(quad(), RED, placed)
++    second = scene.add(quad(), GREEN, placed)
++    for latest in (second, first, second):
++        scene.to_front(latest)
++        frame = render(scene)
++        assert (frame.owner[frame.owner >= 0] == latest.id).all()
++
++
++def test_the_higher_triangle_of_an_object_is_later() -> None:
++    positions = [(-1.0, -1, -2), (1, -1, -2), (0, 1, -2)] * 2
++    colors = [(1, 0, 0, 1)] * 3 + [(0, 1, 0, 1)] * 3
++    for triangles, color in (([(0, 1, 2), (3, 4, 5)], [0, 1, 0]), ([(3, 4, 5), (0, 1, 2)], [1, 0, 0])):
++        scene = Scene()
++        scene.add(Mesh(positions, triangles, colors=colors))
++        assert middle(scene) == color
++
++
++def test_surfaces_that_cross_are_compared_sample_by_sample() -> None:
++    scene = Scene()
++    a = scene.add(quad(), RED, translation(0, 0, -3) @ rotation("y", 30))
++    b = scene.add(quad(), GREEN, translation(0, 0, -3) @ rotation("y", -30))
++    owner = render(scene).owner[16]
++    assert owner[10] == a.id and owner[21] == b.id
++
++
++def test_holes_hide_nothing() -> None:
++    for leaf_first in (False, True):
++        scene = Scene()
++        parts = [(quad(), holes(), translation(0, 0, -2)), (quad(4, 4), RED, translation(0, 0, -3))]
++        for part in parts if leaf_first else parts[::-1]:
++            scene.add(*part)
++        color = render(scene).color[16]
++        assert np.allclose(color[10], (1, 0, 0), rtol=0, atol=1e-5)
++        assert np.allclose(color[22], (1, 1, 1), rtol=0, atol=1e-5)
++
++
++def test_the_alpha_of_opaque_surfaces_is_ignored() -> None:
++    scene = Scene((0, 0, 1))
++    scene.add(quad(), Material((1, 0, 0, 0.25)), translation(0, 0, -2))
++    assert middle(scene) == [1, 0, 0]
++
++
++def test_glass_that_crosses_is_ordered_sample_by_sample() -> None:
++    scene = Scene()
++    scene.add(quad(), glass(1, 0, 0), translation(0, 0, -3) @ rotation("y", 30))
++    scene.add(quad(), glass(0, 1, 0), translation(0, 0, -3) @ rotation("y", -30))
++    color = render(scene).color[16]
++    assert np.allclose(color[10], (0.5, 0.25, 0), rtol=0, atol=1e-5)
++    assert np.allclose(color[21], (0.25, 0.5, 0), rtol=0, atol=1e-5)
++
++
++def test_glass_is_ordered_by_distance_at_the_sample_not_by_its_middle() -> None:
++    scene = Scene()
++    # A long ramp whose middle is far away but which is in front of the small pane where both are seen.
++    corners = [(-1.0, -1, -2), (1, -1, -30), (1, 1, -30), (-1, 1, -2)]
++    scene.add(Mesh(corners, [(0, 1, 2), (0, 2, 3)]), glass(1, 0, 0))
++    scene.add(quad(3, 3), glass(0, 1, 0), translation(0, 0, -6))
++    frame = render(scene)
++    assert np.allclose(frame.color[16, 10], (0.5, 0.25, 0), rtol=0, atol=1e-5)
++
++
++def test_equally_distant_glass_is_mixed_with_the_latest_last() -> None:
++    scene = Scene()
++    a = scene.add(quad(), glass(1, 0, 0), translation(0, 0, -2))
++    scene.add(quad(), glass(0, 1, 0), translation(0, 0, -2))
++    assert middle(scene) == [0.25, 0.5, 0]
++    scene.to_front(a)
++    assert middle(scene) == [0.5, 0.25, 0]
++
++
++def test_glass_on_a_surface_is_shown_if_it_is_later() -> None:
++    scene = Scene()
++    pane = scene.add(quad(), glass(1, 0, 0), translation(0, 0, -2))
++    scene.add(quad(), GREEN, translation(0, 0, -2))
++    assert middle(scene) == [0, 1, 0]
++    scene.to_front(pane)
++    assert middle(scene) == [0.5, 0.5, 0]
++
++
++def test_a_decal_shows_only_on_its_own_object() -> None:
++    scene = Scene()
++    base = scene.add(quad(), RED, translation(0, 0, -2))
++    scene.add(quad(0.5, 2), GREEN, translation(-0.25, 0, -2))  # Equally distant, later: it hides the base.
++    scene.add(quad(), BLUE, translation(0, 0, -2), on=base)
++    color = render(scene).color[16]
++    assert np.allclose(color[14], (0, 1, 0), rtol=0, atol=1e-5)
++    assert np.allclose(color[18], (0, 0, 1), rtol=0, atol=1e-5)
++
++
++@pytest.mark.parametrize("distance", [1.0, 2.001, 50.0])
++def test_the_distance_of_a_decal_does_not_matter(distance: float) -> None:
++    scene = Scene()
++    base = scene.add(quad(), RED, translation(0, 0, -2))
++    size = distance / 2
++    scene.add(quad(size, size), GREEN, translation(0, 0, -distance), on=base)
++    frame = render(scene)
++    assert np.allclose(frame.color[16, 16], (0, 1, 0), rtol=0, atol=1e-5)
++    assert frame.owner[16, 16] == base.id
++    assert abs(frame.distance[16, 16] - 2) <= 2e-6
++
++
++@pytest.mark.parametrize("change", ["hide", "remove", "glass"])
++def test_decals_go_with_their_base(change: str) -> None:
++    scene = Scene((0, 0, 0))
++    base = scene.add(quad(), RED, translation(0, 0, -2))
++    scene.add(quad(), GREEN, translation(0, 0, -2), on=base)
++    if change == "hide":
++        base.visible = False
++    elif change == "remove":
++        scene.remove(base)
++    else:
++        base.material = glass(1, 0, 0)
++    assert middle(scene) == ([0.5, 0, 0] if change == "glass" else [0, 0, 0])
++
++
++def test_decals_are_applied_in_draw_order_and_mix_only_if_they_blend() -> None:
++    scene = Scene()
++    base = scene.add(quad(), RED, translation(0, 0, -2))
++    opaque = scene.add(quad(), Material((0, 1, 0, 0.2)), translation(0, 0, -2), on=base)
++    scene.add(quad(), glass(0, 0, 1), translation(0, 0, -2), on=base)
++    assert middle(scene) == [0, 0.5, 0.5]
++    scene.to_front(opaque)
++    assert middle(scene) == [0, 1, 0]
++
++
++def test_cutout_decals_have_holes() -> None:
++    scene = Scene()
++    base = scene.add(quad(), RED, translation(0, 0, -2))
++    scene.add(quad(), holes(), translation(0, 0, -2), on=base)
++    color = render(scene).color[16]
++    assert np.allclose(color[10], (1, 0, 0), rtol=0, atol=1e-5)
++    assert np.allclose(color[22], (1, 1, 1), rtol=0, atol=1e-5)
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tests/test_filtering.py /app/tests/test_filtering.py
+--- /tmp/.app_before/tests/test_filtering.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/tests/test_filtering.py	2026-12-29 22:41:42.183537004 +0000
+@@ -0,0 +1,117 @@
++"""Reading textures (contract, section 4)."""
++
++import math
++
++import numpy as np
++import pytest
++from numpy.typing import NDArray
++
++from facet import Camera, Material, Mesh, Renderer, Scene, Texture, floor, translation
++
++Array = NDArray[np.float64]
++
++SIZE = 48
++CAMERA = Camera(focal=1.0, near=0.1, far=1000.0)
++
++
++def bilinear(level: Array, u: float, v: float, wrap: str) -> Array:
++    height, width = level.shape[:2]
++
++    def along(coordinate: float, size: int) -> tuple[int, int, float]:
++        position = coordinate * size - 0.5
++        below = math.floor(position)
++        if wrap == "repeat":
++            return below % size, (below + 1) % size, position - below
++        return min(max(below, 0), size - 1), min(max(below + 1, 0), size - 1), position - below
++
++    left, right, s = along(u, width)
++    top, bottom, t = along(v, height)
++    upper = level[top, left] * (1 - s) + level[top, right] * s
++    lower = level[bottom, left] * (1 - s) + level[bottom, right] * s
++    result: Array = upper * (1 - t) + lower * t
++    return result
++
++
++def filtered(texture: Texture, u: float, v: float, footprint: float) -> Array:
++    level = min(max(math.log2(footprint), 0.0), texture.levels - 1) if footprint > 0 else 0.0
++    k = int(level)
++    value = bilinear(texture.level(k), u, v, texture.wrap)
++    if level > k:
++        value = value + (level - k) * (bilinear(texture.level(k + 1), u, v, texture.wrap) - value)
++    return value
++
++
++def noise(height: int, width: int, wrap: str) -> Texture:
++    pixels = np.random.default_rng(7).uniform(0, 1, (height, width, 4))
++    pixels[..., 3] = 1
++    return Texture(pixels, wrap)
++
++
++@pytest.mark.parametrize("wrap", ["repeat", "clamp"])
++@pytest.mark.parametrize("repeat", [0.3, 3.0, 40.0])
++def test_every_sample_of_a_floor_has_its_own_footprint_and_level(wrap: str, repeat: float) -> None:
++    texture = noise(16, 32, wrap)
++    half, height, shift = 40.0, 1.0, -0.6
++    corners = [(-half, 0.0, half), (half, 0.0, half), (half, 0.0, -half), (-half, 0.0, -half)]
++    uvs = [(shift, shift + repeat), (shift + repeat, shift + repeat), (shift + repeat, shift), (shift, shift)]
++    scene = Scene()
++    scene.add(
++        Mesh(corners, [(0, 1, 2), (0, 2, 3)], uvs), Material(texture=texture), translation(0, -height, 0)
++    )
++    color = Renderer(scene, CAMERA, SIZE, SIZE).render().color
++    scale = SIZE / 2
++    per_unit = repeat / (2 * half)
++    for row in range(SIZE // 2 + 1, SIZE, 3):
++        for column in range(1, SIZE, 5):
++            below = (row + 0.5 - SIZE / 2) / scale
++            across = (column + 0.5 - SIZE / 2) / scale
++            w = height / below
++            x, z = across * w, -w
++            if abs(x) > half or w > half:
++                continue
++            u, v = shift + (x + half) * per_unit, shift + (z + half) * per_unit
++            # du/dX, dv/dY and du/dY; v does not change along a row.
++            along_x = math.hypot(32 * per_unit * w / scale, 0)
++            along_y = math.hypot(
++                32 * per_unit * across * w / below / scale, 16 * per_unit * w / below / scale
++            )
++            expected = filtered(texture, u, v, max(along_x, along_y))[:3]
++            assert np.allclose(color[row, column], expected, rtol=0, atol=2e-5), (row, column)
++
++
++@pytest.mark.parametrize("wrap", ["repeat", "clamp"])
++def test_magnified_textures_outside_their_square(wrap: str) -> None:
++    texture = noise(4, 4, wrap)
++    corners = [(-1.0, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1)]
++    uvs = [(-1.5, 0.5), (0.5, 0.5), (0.5, -1.5), (-1.5, -1.5)]
++    scene = Scene()
++    scene.add(Mesh(corners, [(0, 1, 2), (0, 2, 3)], uvs), Material(texture=texture))
++    color = Renderer(scene, CAMERA, SIZE, SIZE).render().color
++    for row in range(0, SIZE, 5):
++        for column in range(0, SIZE, 5):
++            u = -1.5 + (column + 0.5) / SIZE * 2
++            v = -1.5 + (row + 0.5) / SIZE * 2
++            expected = filtered(texture, u, v, 4 * 2 / SIZE)[:3]
++            assert np.allclose(color[row, column], expected, rtol=0, atol=2e-5), (row, column)
++
++
++def test_the_last_level_is_the_limit() -> None:
++    texture = noise(8, 8, "repeat")
++    scene = Scene()
++    scene.add(floor(1000, 5000), Material(texture=texture), translation(0, -5, 0))
++    color = Renderer(scene, CAMERA, SIZE, SIZE).render().color
++    assert np.allclose(color[30:], texture.level(texture.levels - 1)[0, 0, :3], rtol=0, atol=1e-5)
++
++
++@pytest.mark.parametrize("rectangle", [(1, 1, 1, 1), (3, 2, 2, 3), (7, 0, 9, 1), (5, 3, 3, 5), (0, 7, 1, 1)])
++def test_levels_after_a_write_are_those_of_a_new_texture(rectangle: tuple[int, int, int, int]) -> None:
++    x, y, width, height = rectangle
++    random = np.random.default_rng(3)
++    pixels = random.uniform(0, 1, (8, 16, 4))
++    texture = Texture(pixels)
++    patch = random.uniform(0, 1, (height, width, 4))
++    texture.write(x, y, patch)
++    pixels[y : y + height, x : x + width] = patch
++    fresh = Texture(pixels)
++    for k in range(fresh.levels):
++        assert np.allclose(texture.level(k), fresh.level(k), rtol=0, atol=1e-5), k
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tests/test_geometry.py /app/tests/test_geometry.py
+--- /tmp/.app_before/tests/test_geometry.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/tests/test_geometry.py	2026-12-29 22:46:33.381790000 +0000
+@@ -0,0 +1,194 @@
++"""Which samples a triangle covers and what its surface is there (contract, sections 2 and 3)."""
++
++import numpy as np
++import pytest
++from numpy.typing import NDArray
++
++from facet import Camera, Frame, Material, Mesh, Renderer, Scene, floor, quad, rotation, scaling, translation
++
++Array = NDArray[np.float64]
++
++# With focal 2 and 64 rows, a point (x, y, -1) is projected to (32 + 64 x, 32 - 64 y) without rounding.
++CAMERA = Camera(focal=2.0, near=0.5, far=100.0)
++HALF = Material((1, 1, 1, 0.5), mode="blend")
++
++
++def render(scene: Scene, camera: Camera = CAMERA, size: int = 64) -> Frame:
++    return Renderer(scene, camera, size, size).render()
++
++
++def at(x: float, y: float, w: float = 1.0) -> tuple[float, float, float]:
++    """The point at distance ``w`` that CAMERA projects to the pixel coordinates ``x, y``."""
++    return (x - 32) / 64 * w, (32 - y) / 64 * w, -w
++
++
++def rays(camera: Camera, size: int) -> Array:
++    """For every sample the direction from the eye, one unit of distance long."""
++    scale = camera.focal * size / 2
++    row, column = np.indices((size, size)) + 0.5
++    return np.stack([(column - size / 2) / scale, (size / 2 - row) / scale, -np.ones_like(row)], axis=2)
++
++
++@pytest.mark.parametrize("turn", [60.0, -35.0])
++def test_distance_and_colour_follow_the_plane_of_a_turned_wall(turn: float) -> None:
++    positions = np.array([(-2.0, -2, 0), (2, -2, 0), (2, 2, 0), (-2, 2, 0)])
++    colors = [(0, 0, 0, 1), (1, 0, 0, 1), (1, 1, 0, 1), (0, 1, 0, 1)]
++    transform = translation(0, 0, -4) @ rotation("y", turn) @ rotation("x", 20)
++    scene = Scene()
++    scene.add(Mesh(positions, [(0, 1, 2), (0, 2, 3)], colors=colors), transform=transform)
++    frame = render(scene)
++    eye = positions @ transform[:3, :3].T + transform[:3, 3]
++    normal = np.cross(eye[1] - eye[0], eye[3] - eye[0])
++    d = rays(CAMERA, 64)
++    w = (normal @ eye[0]) / (d @ normal)
++    seen = frame.owner == 0
++    assert seen.sum() > 500
++    assert np.allclose(frame.distance[seen], w[seen], rtol=1e-6, atol=0)
++    # Red grows from the left side of the wall to the right one, green from the bottom to the top.
++    offset = d * w[..., None] - eye[0]
++    for channel, edge in ((0, eye[1] - eye[0]), (1, eye[3] - eye[0])):
++        expected = offset @ edge / (edge @ edge)
++        assert np.allclose(frame.color[seen, channel], expected[seen], rtol=0, atol=1e-5)
++
++
++@pytest.mark.parametrize("order", [(0, 1, 2), (0, 2, 1), (1, 2, 0), (2, 1, 0)])
++def test_samples_on_left_and_top_edges_belong_to_the_triangle(order: tuple[int, int, int]) -> None:
++    corners = [at(8.5, 8.5), at(24.5, 8.5), at(8.5, 24.5)]
++    scene = Scene()
++    scene.add(Mesh(corners, [order]))
++    row, column = np.indices((64, 64))
++    expected = (row >= 8) & (column >= 8) & (row + column < 32)
++    assert ((render(scene).owner == 0) == expected).all()
++
++
++def test_projected_points_are_rounded_to_the_nearest_step_of_the_grid() -> None:
++    # The left edge lies 0.4 steps right of the samples of column 8, so it snaps onto them.
++    x0, x1 = 8.5 + 0.4 / 256, 20.5 + 0.6 / 256
++    scene = Scene()
++    scene.add(Mesh([at(x0, 8), at(x1, 8), at(x1, 20), at(x0, 20)], [(0, 1, 2), (0, 2, 3)]))
++    seen = render(scene).owner[14] == 0
++    assert np.flatnonzero(seen).tolist() == list(range(8, 21))
++
++
++def test_attributes_are_not_clamped_to_the_triangle() -> None:
++    # The left edge is 0.4 steps of the grid right of the samples that it covers after snapping.
++    x0, x1 = 8.5 + 0.4 / 256, 16.5 + 0.4 / 256
++    colors = [(0, 0, 0, 1), (1, 1, 1, 1), (1, 1, 1, 1), (0, 0, 0, 1)]
++    corners = [at(x0, 8), at(x1, 8), at(x1, 20), at(x0, 20)]
++    scene = Scene((0.5, 0.5, 0.5))
++    scene.add(Mesh(corners, [(0, 1, 2), (0, 2, 3)], colors=colors))
++    color = render(scene).color[14, 8]
++    assert np.allclose(color, -0.4 / 256 / 8, rtol=0, atol=1e-5)
++
++
++@pytest.mark.parametrize("winding", [1, -1])
++@pytest.mark.parametrize("offset", [0.0, 0.5])
++def test_a_grid_of_triangles_has_no_gaps_and_no_doubles(winding: int, offset: float) -> None:
++    # With offset 0.5 the edges and corners go through samples.
++    lines = [offset + v for v in (8, 13, 20, 28, 37, 44, 52)]
++    positions = [at(x, y) for y in lines for x in lines]
++    triangles = []
++    for j in range(6):
++        for i in range(6):
++            a = 7 * j + i
++            split = [(a, a + 1, a + 8), (a, a + 8, a + 7)]
++            if (i + j) % 2:
++                split = [(a, a + 1, a + 7), (a + 1, a + 8, a + 7)]
++            triangles += [t[::winding] for t in split]
++    scene = Scene()
++    scene.add(Mesh(positions, triangles), HALF)
++    color = render(scene).color[..., 0]
++    assert np.allclose(color[10:51, 10:51], 0.5, rtol=0, atol=1e-5)
++    assert ((np.abs(color) < 1e-5) | (np.abs(color - 0.5) < 1e-5)).all()
++    assert (color > 0.25).sum() == 44 * 44
++
++
++def test_the_two_halves_of_a_cut_surface_count_once() -> None:
++    scene = Scene()
++    scene.add(floor(20, 1), HALF, translation(0, -1, 0))
++    color = render(scene).color[..., 0]
++    # The far edge is 10 away, 6.4 rows below the horizon.
++    assert np.allclose(color[39:], 0.5, rtol=0, atol=1e-5)
++    assert np.allclose(color[:38], 0, rtol=0, atol=1e-5)
++
++
++def test_a_cut_surface_that_snapping_folds_over_still_counts_once() -> None:
++    # One corner is behind near. The other two and the two cut points form a very flat quadrilateral whose
++    # snapped points are not convex, so that its two halves overlap at some samples.
++    corners = [at(10.5, 9.5, 2.0), at(19.5, 14.0, 4.0), at(37.5, 22.99609375, 0.5)]
++    scene = Scene()
++    scene.add(Mesh(corners, [(0, 1, 2)]), HALF)
++    color = render(scene, Camera(focal=2.0, near=1.0, far=100.0)).color[..., 0]
++    assert color.max() > 0.25
++    assert ((np.abs(color) < 1e-5) | (np.abs(color - 0.5) < 1e-5)).all()
++
++
++@pytest.mark.parametrize("near", [0.001, 1.5])
++def test_surfaces_that_reach_behind_the_eye_are_cut_at_near(near: float) -> None:
++    camera = Camera(focal=1.0, near=near, far=40.0)
++    scene = Scene()
++    scene.add(floor(1000, 1), transform=translation(0, -1, 0))
++    frame = render(scene, camera)
++    d = rays(camera, 64)
++    with np.errstate(divide="ignore"):
++        w = -1 / d[..., 1]
++    expected = (w >= near) & (w <= 40)
++    assert ((frame.owner == 0) == expected).all()
++    assert np.allclose(frame.distance[expected], w[expected], rtol=1e-6, atol=0)
++
++
++def test_near_applies_sample_by_sample() -> None:
++    # The cut runs 0.4 steps of the grid below the samples of row 20, onto which it snaps.
++    edge = 20.5 + 0.4 / 256
++    height = (32 - edge) / 64
++    scene = Scene()
++    # A ceiling: its distance is 64 * height / (32 - Y).
++    scene.add(floor(20, 1), transform=translation(0, height, 0) @ rotation("x", 180))
++    owner = render(scene, Camera(focal=2.0, near=1.0, far=100.0)).owner[:, 32]
++    assert owner[20] == -1 and owner[21] == 0
++
++
++def test_far_applies_sample_by_sample() -> None:
++    camera = Camera(focal=2.0, near=0.5, far=4.0)
++    scene = Scene()
++    scene.add(quad(20, 20), transform=translation(0, 0, -4) @ rotation("y", 45))
++    frame = render(scene, camera)
++    d = rays(camera, 64)
++    w = -4 / (d[..., 2] + d[..., 0])
++    assert ((frame.owner == 0) == (w <= 4)).all()
++
++
++@pytest.mark.parametrize("reach", [1e3, 1e5, 9e5])
++def test_edges_keep_their_direction_far_outside_the_image(reach: float) -> None:
++    camera = Camera(focal=20.0, near=0.001, far=10.0)
++    # A half plane whose border has the slope 0.3 through the middle of the image, with far away corners.
++    across = np.array([1.0, 0.3, 0])
++    down = np.array([0.3, -1.0, 0])
++    middle = np.array([0.000001, 0.000002, -0.002])
++    corners = [middle - reach * across, middle + reach * across, middle + reach * down]
++    scene = Scene()
++    scene.add(Mesh(corners, [(0, 1, 2)]))
++    d = rays(camera, 64) * 0.002 - middle
++    below = d[..., 0] * 0.3 - d[..., 1]
++    clear = np.abs(below) > 1e-7  # About a three hundredth of a pixel.
++    assert 1000 < (below > 0).sum() < 3000
++    assert ((render(scene, camera).owner == 0) == (below > 0))[clear].all()
++
++
++@pytest.mark.parametrize("mirror", [(-1, 1, 1), (1, -1, 1), (1, 1, -1), (-1, -1, -1)])
++@pytest.mark.parametrize("in_view", [False, True])
++def test_mirroring_keeps_the_front_in_front(mirror: tuple[int, int, int], in_view: bool) -> None:
++    one_sided = Material(double_sided=False)
++    flip = scaling(*mirror)
++    # A mirrored quad that still faces the eye: the mirrored front is what is turned towards it.
++    turn = rotation("y", 180) if mirror[2] < 0 else np.eye(4)
++    placed = translation(0, 0, -2) @ turn @ flip
++    scene = Scene()
++    camera = CAMERA
++    if in_view:
++        camera = Camera(flip, focal=2.0, near=0.5, far=100.0)
++        placed = np.linalg.inv(flip) @ placed
++    item = scene.add(quad(0.5, 0.5), one_sided, placed)
++    assert render(scene, camera).owner[32, 32] == item.id
++    item.transform = placed @ rotation("y", 180)
++    assert render(scene, camera).owner[32, 32] == -1
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tests/test_redraw.py /app/tests/test_redraw.py
+--- /tmp/.app_before/tests/test_redraw.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/tests/test_redraw.py	2026-12-29 22:51:40.934344004 +0000
+@@ -0,0 +1,266 @@
++"""Rendering again (contract, sections 6 and 7)."""
++
++import random
++import time
++from collections.abc import Callable
++from typing import Any
++
++import numpy as np
++import pytest
++from numpy.typing import NDArray
++
++from facet import (
++    Camera,
++    Frame,
++    Material,
++    Mesh,
++    Object,
++    Renderer,
++    Scene,
++    box,
++    checker,
++    floor,
++    look_at,
++    quad,
++    rotation,
++    translation,
++)
++
++CAMERA = Camera(focal=2.0, near=0.5, far=100.0)
++RED, GREEN = Material((1, 0, 0, 1)), Material((0, 1, 0, 1))
++
++
++def assert_same(frame: Frame, fresh: Frame) -> None:
++    assert np.allclose(frame.color, fresh.color, rtol=0, atol=1e-5)
++    assert np.allclose(frame.distance, fresh.distance, rtol=1e-6, atol=0)
++    assert (frame.owner == fresh.owner).all()
++
++
++class Setup:
++    """A red pane on the left, a green one on the right, and a decal on the red one; 6 x 4 tiles of 16."""
++
++    def __init__(self) -> None:
++        self.scene = Scene((0.1, 0.2, 0.3))
++        self.texture = checker(8, 2)
++        self.left = self.scene.add(
++            quad(0.5, 0.5), Material((1, 0, 0, 1), self.texture), translation(-0.6, 0, -2)
++        )
++        self.right = self.scene.add(quad(0.5, 0.5), GREEN, translation(0.6, 0, -2))
++        self.mark = self.scene.add(quad(0.2, 0.2), Material(), translation(-0.6, 0, -2), on=self.left)
++        self.renderers = [Renderer(self.scene, CAMERA, 96, 64, 16) for _ in range(2)]
++        for renderer in self.renderers:
++            renderer.render()
++
++    def check(self) -> None:
++        for renderer in self.renderers:
++            frame = renderer.render()
++            assert_same(frame, Renderer(self.scene, renderer.camera, 96, 64, 16).render())
++
++
++def swap_camera(setup: Setup) -> None:
++    for renderer in setup.renderers:
++        renderer.camera = Camera(translation(0.2, 0, 0), focal=2.0, near=0.5, far=100.0)
++
++
++CHANGES: dict[str, Callable[[Setup], object]] = {
++    "move": lambda s: setattr(s.left, "transform", translation(-0.6, 0.5, -2)),
++    "material": lambda s: setattr(s.right, "material", RED),
++    "hide": lambda s: setattr(s.right, "visible", False),
++    "remove": lambda s: s.scene.remove(s.right),
++    "add": lambda s: s.scene.add(quad(), RED, translation(0, 0, -3)),
++    "background": lambda s: setattr(s.scene, "background", (0.5, 0.5, 0.5)),
++    "write": lambda s: s.texture.write(0, 0, np.full((3, 3, 4), 0.5)),
++    "camera": swap_camera,
++    "decal moved to another base": lambda s: setattr(s.mark, "on", s.right),
++    "decal becomes a surface": lambda s: setattr(s.mark, "on", None),
++    "base hidden": lambda s: setattr(s.left, "visible", False),
++    "base removed": lambda s: s.scene.remove(s.left),
++}
++
++
++@pytest.mark.parametrize("change", CHANGES)
++def test_every_renderer_of_a_scene_sees_a_change(change: str) -> None:
++    setup = Setup()
++    CHANGES[change](setup)
++    setup.check()
++    setup.check()
++
++
++@pytest.mark.parametrize("method", ["to_front", "to_back"])
++def test_a_new_draw_order_is_seen(method: str) -> None:
++    scene = Scene()
++    items = [scene.add(quad(), material, translation(0, 0, -2)) for material in (RED, GREEN)]
++    renderer = Renderer(scene, CAMERA, 64, 64)
++    renderer.render()
++    getattr(scene, method)(items[0 if method == "to_front" else 1])
++    assert_same(renderer.render(), Renderer(scene, CAMERA, 64, 64).render())
++
++
++def test_scenes_may_share_a_texture() -> None:
++    texture = checker(8, 2)
++    renderers = []
++    for _ in range(2):
++        scene = Scene()
++        scene.add(quad(), Material(texture=texture), translation(0, 0, -2))
++        renderers.append(Renderer(scene, CAMERA, 64, 64))
++        renderers[-1].render()
++    texture.write(0, 0, np.full((8, 8, 4), 0.5))
++    for renderer in renderers:
++        assert np.allclose(renderer.render().color[32, 32], 0.5, rtol=0, atol=1e-5)
++
++
++def undone(setup: Setup) -> None:
++    setup.left.visible = False
++    setup.left.visible = True
++    setup.left.transform = setup.left.transform.copy()  # Another array with the same numbers.
++    setup.right.transform = translation(0, 0, -5)
++    setup.right.transform = translation(0.6, -0.0, -2)  # -0 is the same number as 0.
++    setup.right.material = RED
++    setup.right.material = Material((0, 1, 0, 1))
++    setup.scene.background = (1, 1, 1)
++    setup.scene.background = (0.1, 0.2, 0.3)
++    setup.mark.on = setup.right
++    setup.mark.on = setup.left
++    setup.scene.remove(setup.scene.add(quad(), transform=translation(0, 0, -1)))
++    setup.scene.to_front(setup.left)
++    setup.scene.to_back(setup.left)
++    for renderer in setup.renderers:
++        renderer.camera = Camera(focal=3.0)
++        renderer.camera = Camera(focal=2.0, near=0.5, far=100.0)
++
++
++def test_what_was_changed_back_is_not_redrawn() -> None:
++    setup = Setup()
++    undone(setup)
++    for renderer in setup.renderers:
++        assert renderer.render().tiles == ()
++
++
++def test_reordering_objects_that_share_no_tile_redraws_nothing() -> None:
++    setup = Setup()
++    setup.scene.to_front(setup.left)
++    setup.scene.to_front(setup.mark)
++    for renderer in setup.renderers:
++        assert renderer.render().tiles == ()
++
++
++def test_only_tiles_of_the_changed_object_are_redrawn() -> None:
++    setup = Setup()
++    left_tiles = {(x, y) for x in (0, 16, 32) for y in (16, 32)}
++    changes: list[Callable[[], object]] = [
++        lambda: setup.texture.write(0, 0, setup.texture.level(0)[:1, :1]),
++        lambda: setattr(setup.left, "material", RED),
++        lambda: setattr(setup.mark, "visible", False),
++    ]
++    for change in changes:
++        change()
++        for renderer in setup.renderers:
++            assert {(x, y) for x, y, _, _ in renderer.render().tiles} <= left_tiles
++        setup.check()
++
++
++@pytest.mark.parametrize("step", [(1, 0), (-1, 0), (0, 1), (0, -1)])
++def test_an_object_that_barely_reaches_into_a_tile_is_drawn_there(step: tuple[int, int]) -> None:
++    # The square covers 8 x 8 pixels in the middle tile of 3 x 3 and then one column or row of its neighbour.
++    pixel = 2 / (CAMERA.focal * 24)  # The size of a pixel at distance 2.
++    scene = Scene()
++    item = scene.add(quad(8 * pixel, 8 * pixel), RED, translation(0, 0, -2), visible=False)
++    renderer = Renderer(scene, CAMERA, 48, 48, 16)
++    renderer.render()
++    for shift in (0, 5, 0):
++        item.visible = True
++        item.transform = translation(step[0] * shift * pixel, -step[1] * shift * pixel, -2)
++        frame = renderer.render()
++        assert (frame.owner == item.id).sum() == 64
++        assert_same(frame, Renderer(scene, CAMERA, 48, 48, 16).render())
++
++
++def test_a_frame_belongs_to_the_caller() -> None:
++    scene = Scene()
++    item = scene.add(quad(0.5, 0.5), RED, translation(0, 0, -2))
++    renderer = Renderer(scene, CAMERA, 64, 64)
++    first = renderer.render()
++    kept = first.color.copy(), first.distance.copy(), first.owner.copy()
++    item.transform = translation(0.5, 0, -2)
++    second = renderer.render()
++    assert all((a == b).all() for a, b in zip(kept, (first.color, first.distance, first.owner), strict=True))
++    second.color[:] = 7
++    second.distance[:] = 7
++    second.owner[:] = 7
++    assert_same(renderer.render(), Renderer(scene, CAMERA, 64, 64).render())
++
++
++@pytest.mark.parametrize("seed", range(6))
++def test_any_sequence_of_changes(seed: int) -> None:
++    choose = random.Random(seed)
++    textures = [checker(8, 2), checker(16, 4)]
++    scene = Scene()
++
++    def material() -> Material:
++        color = (choose.random(), choose.random(), choose.random(), 0.5)
++        mode = choose.choice(["opaque", "opaque", "cutout", "blend"])
++        return Material(color, choose.choice([None, *textures]), mode)
++
++    def place() -> NDArray[Any]:
++        where = translation(choose.uniform(-1, 1), choose.uniform(-1, 1), choose.uniform(-5, -2))
++        return where @ rotation("y", choose.uniform(-80, 80))
++
++    def pick() -> Object:
++        return choose.choice(scene.objects)
++
++    def decal() -> None:
++        item, base = pick(), pick()
++        if item is not base and base.on is None:
++            item.on = choose.choice([base, base, None])
++
++    changes: list[Callable[[], object]] = [
++        lambda: scene.add(choose.choice([quad(1, 1), box(0.6, 0.6, 0.6)]), material(), place()),
++        lambda: scene.remove(pick()),
++        lambda: scene.to_front(pick()),
++        lambda: scene.to_back(pick()),
++        lambda: setattr(pick(), "transform", place()),
++        lambda: setattr(pick(), "material", material()),
++        lambda: setattr(pick(), "visible", choose.random() < 0.6),
++        lambda: textures[choose.randrange(2)].write(1, 3, np.full((3, 5, 4), choose.random())),
++        lambda: setattr(scene, "background", (choose.random(), 0, 0)),
++        decal,
++    ]
++    for _ in range(5):
++        changes[0]()
++    renderers = [Renderer(scene, CAMERA, 72, 56, 16) for _ in range(2)]
++    for step in range(30):
++        if not scene.objects:
++            changes[0]()
++        choose.choice(changes)()
++        renderer = renderers[step % 3 == 0]
++        assert_same(renderer.render(), Renderer(scene, CAMERA, 72, 56, 16).render())
++
++
++def test_a_small_change_takes_little_time() -> None:
++    camera = Camera(look_at((0, 3, 6), (0, 0.2, 0)))
++    scene = Scene()
++    textured = Material(texture=checker(64))
++    scene.add(floor(8, 8), textured)
++    positions = [(i / 8 - 1, j / 6 - 1, 0.0) for j in range(13) for i in range(17)]
++    uvs = [(i / 16, 1 - j / 12) for j in range(13) for i in range(17)]
++    triangles = []
++    for j in range(12):
++        for i in range(16):
++            a = 17 * j + i
++            triangles += [(a, a + 1, a + 18), (a, a + 18, a + 17)]
++    scene.add(Mesh(positions, triangles, uvs), textured, translation(0, 1, -2))
++    moving = scene.add(box(0.1, 0.1, 0.1), transform=translation(0, 0.5, 2))
++    full = []
++    for _ in range(3):
++        start = time.process_time()
++        Renderer(scene, camera, 384, 288).render()
++        full.append(time.process_time() - start)
++    renderer = Renderer(scene, camera, 384, 288)
++    renderer.render()
++    small = []
++    for step in range(1, 10):
++        moving.transform = translation(0.01 * step, 0.5, 2)
++        start = time.process_time()
++        renderer.render()
++        small.append(time.process_time() - start)
++    assert sorted(small)[4] <= max(full) / 4

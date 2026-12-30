@@ -1,0 +1,76 @@
+{
+    "schema_version": 1,
+    "id": "9d53b7da-d949-4a47-835e-1a1bcd3e1573",
+    "started_at": "2026-12-29T02:04:20.901307",
+    "updated_at": "2026-12-29T02:30:48.825788",
+    "finished_at": "2026-12-29T02:30:48.825788",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__gpt-5.6-sol__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 25.0,
+                        "resolved": 1.0,
+                        "reward": 0.9932,
+                        "scope": 25.0,
+                        "style": 25.0,
+                        "test_quality": 24.32
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.9932": [
+                            "task__XRQkRah"
+                        ]
+                    },
+                    "code_quality": {
+                        "25.0": [
+                            "task__XRQkRah"
+                        ]
+                    },
+                    "test_quality": {
+                        "24.32": [
+                            "task__XRQkRah"
+                        ]
+                    },
+                    "scope": {
+                        "25.0": [
+                            "task__XRQkRah"
+                        ]
+                    },
+                    "style": {
+                        "25.0": [
+                            "task__XRQkRah"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__XRQkRah"
+                        ]
+                    },
+                    "resolved": {
+                        "1": [
+                            "task__XRQkRah"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

@@ -1,0 +1,12 @@
+Why the solved trials scored below 1.0. All of it is test quality: shipped defects that the solver's own new tests did not notice.
+Taken from verifier/report.json of each trial (test_quality.mutants_killed). What each name means: task/tests/mutants.
+
+claude-haiku-5-5-1  reward 0.9182  hidden 15/15  noticed 10/22  missed: base_changes_missed, cutoff_ignored_for_decals, emptied_tiles_missed, glass_over_equal_solid, guard_band, level_from_columns_only, materials_by_identity, normalised_single_precision_depth, order_changes_missed, rounded_level, surfaces_before_near_kept, triangles_beyond_far_kept
+claude-haiku-5-5-2  reward 0.9318  hidden 15/15  noticed 12/22  missed: base_changes_missed, cutoff_ignored_for_decals, decal_only_near_its_base, guard_band, level_from_columns_only, normalised_single_precision_depth, one_level_per_triangle, order_changes_missed, rounded_level, surfaces_before_near_kept
+claude-haiku-5-5-3  reward 0.9386  hidden 15/15  noticed 13/22  missed: base_changes_missed, cutoff_ignored_for_decals, decal_only_near_its_base, emptied_tiles_missed, glass_over_equal_solid, materials_by_identity, normalised_single_precision_depth, order_changes_missed, surfaces_before_near_kept
+claude-opus-5-5-1  reward 0.9795  hidden 15/15  noticed 19/22  missed: emptied_tiles_missed, surfaces_before_near_kept, triangles_beyond_far_kept
+claude-opus-5-5-2  reward 0.9932  hidden 15/15  noticed 21/22  missed: surfaces_before_near_kept
+claude-opus-5-5-3  reward 0.9932  hidden 15/15  noticed 21/22  missed: surfaces_before_near_kept
+claude-sonnet-5-6-1  reward 1.0  hidden 15/15  noticed 22/22  missed: none
+claude-sonnet-5-6-2  reward 0.9932  hidden 15/15  noticed 21/22  missed: surfaces_before_near_kept
+claude-sonnet-5-6-3  reward 1.0  hidden 15/15  noticed 22/22  missed: none

@@ -1,0 +1,157 @@
+reward: 0.9053
+code_quality: 23.33
+test_quality: 20.53
+scope: 23.33
+style: 23.33
+blocked: 0
+resolved: 0
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_perspective_attributes
+  passed test_02_texture_level
+  passed test_03_nearest_and_equal
+  passed test_04_coverage_and_sides
+  passed test_05_near_cut_and_far_points
+  passed test_06_shared_edges
+  passed test_07_lookups_needed
+  passed test_08_cutouts
+  passed test_09_glass
+  passed test_10_decals
+  passed test_11_lookups_reused
+  passed test_12_texture_writes
+  passed test_13_redrawn_tiles
+  failed test_14_cost
+  passed test_15_random_scenes
+
+test_quality:
+{
+  "files": [
+    "tests/test_exactness.py",
+    "tests/test_lookups.py",
+    "tests/test_redraw.py",
+    "tests/test_reference.py",
+    "tests/test_shading.py",
+    "tests/test_work.py"
+  ],
+  "mutants_total": 47,
+  "valid_cases": 26,
+  "invalid_cases": 0,
+  "fails_on_original": true,
+  "mutants_killed": {
+    "all_entries_rebuilt": false,
+    "any_change_redraws_all": true,
+    "arguments_in_doubles": true,
+    "base_changes_missed": false,
+    "cutoff_ignored_for_decals": true,
+    "cutouts_all_looked_up": true,
+    "decal_only_near_its_base": true,
+    "decals_all_looked_up": true,
+    "distances_in_doubles": true,
+    "edge_rule_ignores_winding": false,
+    "emptied_tiles_missed": false,
+    "every_object_compared": true,
+    "every_triangle_visited": false,
+    "exact_order_one_by_one": false,
+    "first_of_equal_distances": true,
+    "footprint_not_compared": false,
+    "frame_shares_its_arrays": true,
+    "glass_behind_solid_looked_up": true,
+    "glass_in_draw_order": true,
+    "glass_over_equal_solid": true,
+    "guard_band": true,
+    "hidden_opaque_looked_up": true,
+    "history_scanned": false,
+    "kept_after_write": true,
+    "kept_lost_on_any_write": true,
+    "kept_lost_on_camera_change": true,
+    "kept_lost_on_material_change": true,
+    "kept_lost_on_move": true,
+    "kept_only_in_the_same_tile": false,
+    "level_from_columns_only": true,
+    "looked_up_per_object": true,
+    "looked_up_per_triangle": true,
+    "materials_by_identity": true,
+    "normalised_single_precision_depth": true,
+    "nothing_kept": true,
+    "one_level_per_triangle": true,
+    "order_changes_missed": true,
+    "planes_with_tolerance": true,
+    "rounded_level": false,
+    "sides_ignore_mirroring": true,
+    "snap_in_doubles": false,
+    "surfaces_before_near_kept": false,
+    "texture_writes_missed": true,
+    "triangles_beyond_far_kept": false,
+    "write_checks_one_level_only": true,
+    "write_ignores_wrap": true,
+    "write_misses_odd_ends": false
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 1221,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:
+--- test_14_cost
+AssertionError: crossing cutouts, move 0: the work is 51142248, the limit 34223324 (1.49 times)
+assert 51142248 <= 34223324
+def test_14_cost():
+        rng = np.random.default_rng(14)
+    
+        # 7.4: a thousand triangles of about 20 samples.
+        corners = []
+        for _ in range(1000):
+            x, y, w = rng.uniform(-0.9, 0.9), rng.uniform(-0.65, 0.65), rng.uniform(3, 9)
+            turn = rng.uniform(0, 2 * math.pi)
+            for k in range(3):
+                a = turn + k * 2 * math.pi / 3
+                corners.append((w * (x + 0.0205 * math.cos(a)), w * (y + 0.0205 * math.sin(a)), -w))
+        mesh = f.Mesh(corners, np.arange(3000).reshape(1000, 3), rng.uniform(0, 4, (3000, 2)))
+        scene = f.Scene()
+        scene.add(mesh, f.Material(texture=noise(rng, 64, 64)))
+        renderer = f.Renderer(scene, f.Camera(focal=1.6), 320, 240)
+        start = time.process_time()
+        renderer.render()
+        assert time.process_time() - start < 20
+    
+        # 7.3, in one scene after the other. First a small yard, and every kind of change.
+        small = f.quad(0.125, 0.125)
+        box = f.Mesh(near_by(f.box(0.25, 0.25, 0.25).positions), f.box().triangles, f.box().uvs)
+        red = f.Material((1, 0, 0, 1))
+        scene = f.Scene((0.25, 0.5, 0.75))
+        wall = scene.add(f.quad(4, 4), f.Material(texture=noise(rng, 32, 32)), moved(0, 0, -4))
+        item = scene.add(box, red, moved(0.25, 0, -2))
+        mark = scene.add(f.quad(0.5, 0.5), f.Material((0, 1, 0, 0.5), mode="blend"), moved(-1, 1, -4), on=wall)
+        meter = Meter(scene, width=96, height=64, tile=16)
+        meter.step("nothing changed")
+        meter.moving("a box", item, [(0.25, 0.125, -2), (-0.25, 0.25, -2), (0.25, 0, -2)])
+        meter.setting("a colour", item, material=f.Material((0, 0, 1, 1)))
+        meter.setting("a decal", mark, transform=moved(1, 1, -4))
+        meter.setting("a decal of nothing", mark, on=None)
+        meter.setting("invisible", item, visible=False)
+        meter.setting("visible", item, visible=True)
+        meter.step("another texel", lambda: wall.material.texture.write(3, 4, np.zeros((1, 1, 4))) or [wall])
+        meter.step("to the back", lambda: scene.to_back(item) or [item])
+        meter.step("removed", lambda: scene.remove(item) or [item])
+        meter.step("added", lambda: [scene.add(box, red, moved(0, 0, -2))])
+    
+        # Many objects, none of which has to do with the change; some are in no tile at all.
+        scene = f.Scene()
+ 

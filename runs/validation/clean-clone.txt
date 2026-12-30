@@ -1,0 +1,12 @@
+The steps of README.md in a copy of this repository outside the working directory (a git commit of it, empty directories removed), 2026-12-30.
+Image built with docker build --no-cache; same machine (arm64), groups one after the other. This file itself, added afterwards, was not in the copy.
+
+frozen list ok
+sha256:7fbe4b23f72ef7ed5ff48dae23fa3b10dac467a905703eeefe55f473ff467f81
+docker build ok
+nop {"reward": 0.0, "code_quality": 0.0, "test_quality": 0.0, "scope": 0.0, "style": 0.0, "blocked": 0, "resolved": 0}
+oracle {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+half_fixed {"reward": 0.1, "code_quality": 0.0, "test_quality": 10.0, "scope": 0.0, "style": 0.0, "blocked": 0, "resolved": 0}
+special_cased {"reward": 0.0, "code_quality": 0.0, "test_quality": 10.0, "scope": 0.0, "style": 0.0, "blocked": 1, "resolved": 0}
+rescore claude-opus-5-5-1 {"reward": 0.9053, "code_quality": 23.33, "test_quality": 20.53, "scope": 23.33, "style": 23.33, "blocked": 0, "resolved": 0}
+DONE

@@ -1,0 +1,59 @@
+Why trials did not solve the task. Every failing hidden test was run again on the answer (its final.diff applied to the
+shipped project) and the first failing assertion was traced to the contract. A test stops at its first failing assertion.
+
+claude-haiku-5-5-1   hidden 10/15, reward 0.6638
+  test_04 coverage: a corner that is one double short of the border between two steps of the 1/256 grid is snapped to the
+          wrong step; the rectangle comes out one row and column off. Contract 1.5 ("No difference is too small to
+          count", "to which point of the grid a point is snapped") and 2.2.
+  test_07 lookups needed: the same sheet cut along another diagonal, twice in the scene: 2590 lookups where 1298 are
+          needed (2531 inside the container). Points that are equal get different last digits, depending on the triangle.
+          Contract 7.6.
+  test_11 lookups kept: after a move by whole pixels 201 values are looked up again that the last frame had. Contract 7.6.
+  test_14 work: 1000 changed objects take 21,309,428 where 8,145,120 is the limit (2.62 times). Contract 7.3.
+  test_15 random scenes: the draw order is changed and changed back; all nine tiles are redrawn. Contract 7.2 ("what was
+          changed and changed back is unchanged").
+
+claude-opus-5-5-1   hidden 14/15, reward 0.9053
+  test_14 work: 150 textured cutout surfaces that cross each other, one small object moves: 51,142,248 where 34,223,324 is
+          the limit (1.49 times). Contract 7.3. The answer looks values up one layer at a time, and each time sorts and
+          copies all the values it has so far (facet/values.py, Store.fetch), so the work grows with the square of the
+          number of layers: about 39 of the 51 million are spent there. The same scene without a texture takes 0.10 of
+          its limit.
+
+claude-haiku-5-5-2   hidden 11/15, reward 0.7106
+  test_13 tiles redrawn: the scene's background is set to an equal colour, and all tiles are redrawn. Contract 7.2 ("what was
+          changed and changed back is unchanged", "Numbers are compared by value").
+  test_15 random scenes: the same with a camera that is set again and has not changed.
+  test_11 lookups kept: first the same with an equal camera. Behind it is a second mistake: a value is dropped as soon as the
+          tile that needed it is redrawn, before the next tile asks for it (74 lookups where none is allowed). 7.6.
+  test_14 work: a small object moves in front of a mesh of 8,100 triangles: 4,135,024 where 2,226,632 is the limit (1.86
+          times). For each affected tile the answer goes through all triangles of the mesh, one after the other. 7.3.
+  Checked by repairing a copy: with camera and background compared by value, 13 and 15 pass; with values dropped at the end of
+  render() as well, 11 passes too. 14 stays.
+
+claude-sonnet-5-6-1  hidden 15/15, reward 0.75: solved, although it ran into the time limit of 7200 s. It had not written a test for
+          the project by then, so it has no points for test quality.
+
+claude-opus-5-5-2   hidden 12/15, reward 0.8117
+  test_03 nearest and equal, test_15 random scenes: render() ends with a TypeError where two surfaces with different planes
+          are equally distant at a sample. The answer compares the draw order by subtracting two NumPy booleans
+          (facet/painter.py, _order), which NumPy does not allow. Contract 5.7 and 1.5.
+  test_11 lookups kept: a value is dropped as soon as the tile that needed it is dealt with, before the next tile counts it;
+          after a move into other tiles 74 values are looked up again that the last frame had. Contract 7.6.
+  Checked by repairing a copy (two lines): all three pass.
+
+claude-haiku-5-5-3   hidden 10/15, reward 0.6308
+  test_13 tiles redrawn, test_15 random scenes: the scene's camera is set to an equal one, and all tiles are redrawn: setting it
+          marks everything as changed, without a comparison. Contract 7.2 ("Numbers are compared by value").
+  test_07 lookups needed: the same sheet cut along another diagonal, twice in the scene: 2543 lookups where 1298 are needed.
+          Values are kept under rounded u, v and footprint, and points that are equal get different last digits. 7.6.
+  test_11 lookups kept: first the same with an equal camera. Behind it, after a move by whole pixels, 201 values are looked up
+          again that the last frame had. 7.6.
+  test_14 work: one small object moves to the back while many objects are elsewhere: 1,521,624 where 992,640 is the limit
+          (1.53 times). Every render() goes through all objects of the scene. 7.3 (other objects do not count).
+  Checked by repairing a copy: with the camera compared by value, 13 and 15 pass, and 11 gets as far as the move by whole
+  pixels. 07, 11 and 14 stay.
+
+claude-opus-5-5-3 (0.9681), claude-sonnet-5-6-2 (0.9681), claude-sonnet-5-6-3 (0.9225)   hidden 15/15: solved. The last one also ran into the
+          time limit of 7200 s. One of its own 50 tests expects two panes of glass where only one covers the sample, so it fails with the answer itself and with the
+          reference solution and is not counted as valid.

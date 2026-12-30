@@ -1,0 +1,76 @@
+{
+    "schema_version": 1,
+    "id": "c5a435c0-ea3b-4d25-9ab5-9198f99709e6",
+    "started_at": "2026-12-29T23:59:58.065158",
+    "updated_at": "2026-12-30T00:47:35.943721",
+    "finished_at": "2026-12-30T00:47:35.943721",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__claude-sonnet-5-6__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 25.0,
+                        "resolved": 1.0,
+                        "reward": 0.9932,
+                        "scope": 25.0,
+                        "style": 25.0,
+                        "test_quality": 24.32
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.9932": [
+                            "task__dPaJpk2"
+                        ]
+                    },
+                    "code_quality": {
+                        "25.0": [
+                            "task__dPaJpk2"
+                        ]
+                    },
+                    "test_quality": {
+                        "24.32": [
+                            "task__dPaJpk2"
+                        ]
+                    },
+                    "scope": {
+                        "25.0": [
+                            "task__dPaJpk2"
+                        ]
+                    },
+                    "style": {
+                        "25.0": [
+                            "task__dPaJpk2"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__dPaJpk2"
+                        ]
+                    },
+                    "resolved": {
+                        "1": [
+                            "task__dPaJpk2"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

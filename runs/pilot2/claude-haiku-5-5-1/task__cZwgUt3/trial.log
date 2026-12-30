@@ -1,0 +1,4 @@
+Skipping image OS validation for hb__02cc58bf102f1fae97c8cb2a5a1b336a: docker inspect returned 1
+Collecting main service artifacts
+Docker compose down failed: Docker compose command failed for environment what-every-sample-shows. Command: docker compose --project-name task__czwgut3__env --project-directory <workdir>/_work/v4-pilot2/task/environment -f <tmp> -f <path>/docker-compose-build.yaml -f <workdir>/_work/v4-pilot2/task/environment/docker-compose.yaml -f <tmp> -f <tmp> down --rmi local --volumes --remove-orphans. Return code: 1. Stdout: open <tmp>: no such file or directory
+. Stderr: None. 

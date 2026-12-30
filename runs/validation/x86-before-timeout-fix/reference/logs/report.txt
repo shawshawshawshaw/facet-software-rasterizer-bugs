@@ -1,0 +1,63 @@
+reward: 0.75
+code_quality: 25.0
+test_quality: 0.0
+scope: 25.0
+style: 25.0
+blocked: 0
+resolved: 1
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_perspective_attributes
+  passed test_02_texture_level
+  passed test_03_nearest_and_equal
+  passed test_04_coverage_and_sides
+  passed test_05_near_cut_and_far_points
+  passed test_06_shared_edges
+  passed test_07_lookups_needed
+  passed test_08_cutouts
+  passed test_09_glass
+  passed test_10_decals
+  passed test_11_lookups_reused
+  passed test_12_texture_writes
+  passed test_13_redrawn_tiles
+  passed test_14_cost
+  passed test_15_random_scenes
+
+test_quality:
+{
+  "files": [
+    "tests/test_exact.py",
+    "tests/test_lookups.py",
+    "tests/test_redraw.py",
+    "tests/test_samples.py",
+    "tests/test_work.py"
+  ],
+  "mutants_total": 47,
+  "valid_cases": 0,
+  "invalid_cases": 0,
+  "invalid_names": [],
+  "reference_output": "......................................................\ntimed out after 120s",
+  "reason": "no test case passes on the reference solution"
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 1325,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:

@@ -1,0 +1,125 @@
+{
+  "reward": 0.9795,
+  "code_quality": 25.0,
+  "test_quality": 22.954545454545453,
+  "scope": 25.0,
+  "style": 25.0,
+  "blocked": 0,
+  "resolved": 1,
+  "blocked_reasons": [],
+  "hidden_passed": 15,
+  "details": {
+    "hidden": {
+      "test_01_perspective_attributes": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_02_texture_level": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_03_distance_precision": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_04_coverage": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_05_near_cut_and_far_points": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_06_shared_edges": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_07_draw_order": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_08_cutouts": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_09_glass": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_10_decals": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_11_sides": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_12_texture_writes": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_13_redrawn_tiles": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_14_cost": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_15_random_scenes": {
+        "state": "passed",
+        "detail": ""
+      }
+    },
+    "test_quality": {
+      "files": [
+        "tests/test_contract_frames.py",
+        "tests/test_contract_geometry.py",
+        "tests/test_contract_surfaces.py"
+      ],
+      "mutants_total": 22,
+      "valid_cases": 27,
+      "invalid_cases": 0,
+      "fails_on_original": true,
+      "mutants_killed": {
+        "any_change_redraws_all": true,
+        "base_changes_missed": true,
+        "cutoff_ignored_for_decals": true,
+        "decal_only_near_its_base": true,
+        "edge_rule_ignores_winding": true,
+        "emptied_tiles_missed": true,
+        "first_of_equal_distances": true,
+        "frame_shares_its_arrays": true,
+        "glass_in_draw_order": true,
+        "glass_over_equal_solid": true,
+        "guard_band": true,
+        "level_from_columns_only": false,
+        "materials_by_identity": false,
+        "normalised_single_precision_depth": true,
+        "one_level_per_triangle": true,
+        "order_changes_missed": true,
+        "rounded_level": true,
+        "sides_ignore_mirroring": true,
+        "surfaces_before_near_kept": false,
+        "texture_writes_missed": true,
+        "triangles_beyond_far_kept": true,
+        "write_misses_odd_ends": true
+      }
+    },
+    "scope": {
+      "outside_scope": [],
+      "api_changes": [],
+      "changed_lines": 751,
+      "before_scaling": 25.0
+    },
+    "style": {
+      "ruff_check": "clean",
+      "ruff_format": "clean",
+      "mypy": "clean",
+      "new_suppressions": 0,
+      "before_scaling": 25.0
+    },
+    "public_tests": "passed"
+  },
+  "seconds": 53.4
+}

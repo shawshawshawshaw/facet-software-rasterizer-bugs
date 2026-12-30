@@ -1,0 +1,192 @@
+-- big_numbers
+  0.19    1015301 big numbers focal 0.125 near 0.0020 0.6s 
+  0.16    3246301 big numbers focal 0.125 near 1.0000 1.1s 
+  0.22    6509218 big numbers focal 1.500 near 0.0020 2.0s 
+  0.21    3320580 big numbers focal 1.500 near 1.0000 1.0s 
+  0.28    3259800 big numbers focal 19.000 near 0.0020 1.0s 
+  0.34    6573828 big numbers focal 19.000 near 1.0000 1.6s 
+-- ties_big
+  0.04    1445699 near ties, turned, opaque, move 0 0.5s 
+  0.04    1445672 near ties, turned, cutout, move 0 0.6s 
+  0.04    1445672 near ties, turned, blend, move 0 0.5s 
+-- many_changed
+  0.42   12148637 1000 changed, 2 triangles, tile 8 20.7s 
+  0.02     637523   reorder all 1.3s 
+  0.01     204179   hide all 0.3s 
+  0.00      48845   hidden, changed 0.1s 
+  0.42   12072461   show all 19.8s 
+  0.01     198179   remove all 0.3s 
+  0.41   10158018 1000 changed, 2 triangles, tile 64 16.2s 
+  0.02     595421   reorder all 1.1s 
+  0.01     154556   hide all 0.2s 
+  0.00      48845   hidden, changed 0.1s 
+  0.41   10105365   show all 16.1s 
+  0.01     148556   remove all 0.2s 
+  0.41   48613995 1000 changed, 12 triangles, tile 8 87.1s 
+  0.01     646572   reorder all 2.0s 
+  0.00     208619   hide all 0.4s 
+  0.00      48845   hidden, changed 0.1s 
+  0.40   48534009   show all 82.1s 
+  0.00     202619   remove all 0.4s 
+  0.42   42786103 1000 changed, 12 triangles, tile 64 76.3s 
+  0.01     595421   reorder all 1.7s 
+  0.00     154556   hide all 0.3s 
+  0.00      48845   hidden, changed 0.1s 
+  0.42   42733451   show all 74.9s 
+  0.00     148556   remove all 0.3s 
+-- offscreen_changed
+  0.04     564438 1000 behind the eye written 1.3s 
+  0.76      42845 1000 added and removed 0.2s 
+  0.17    9826510 2000 writes 2.4s 
+-- same_value_everywhere
+  0.13     298358 one value everywhere, 1 panes, move 0 0.5s 
+  0.10    1051696 one value everywhere, 30 panes, move 0 1.6s 
+  0.19      80929 900 textures of one value, move 0 1.5s 
+  0.12      44428   one invisible 1.0s 
+-- tiny_images
+  0.32      25754 image 1x1, move 0 0.1s 
+  0.01        433   nothing 0.0s 
+  0.27      43546 image 8x8, move 0 0.1s 
+  0.01        608   nothing 0.0s 
+  0.58    2538070 image 1x1024, move 0 3.3s 
+  0.02       3008   nothing 0.1s 
+  0.32      92213 image 1024x8, move 0 0.1s 
+  0.26      20928   nothing 0.0s 
+-- big_images
+  0.62    2621905 1024, tile 8, nothing 10.7s 
+  0.48   18383815 1024, tile 8, small, move 0 12.9s 
+  0.62    2621888 1024, tile 1024, nothing 3.6s 
+  0.14  125151068 1024, tile 1024, small, move 0 21.6s 
+-- slivers
+  0.41    7796019 2000 slivers opaque, move 0 14.0s 
+  0.41  127050178   the slivers move 222.0s 
+  0.42    8238107 2000 slivers blend, move 0 18.3s 
+  0.42  130158466   the slivers move 242.9s 
+-- decals
+  0.30   13677879 textured decals, turned, move 0 4.0s 
+  0.30   13730113   base 3.8s 
+-- random
+  0.21     192858 random 0 0.2s 
+  0.30     290423 random 0 0.3s 
+  0.38     298594 random 0 0.4s 
+  0.13     384445 random 1 0.6s 
+  0.12     485847 random 1 0.7s 
+  0.13     256238 random 1 0.4s 
+  0.17     217078 random 2 0.4s 
+  0.12     331560 random 2 0.5s 
+  0.16     205513 random 2 0.4s 
+  0.23     328041 random 3 0.6s 
+  0.26     458707 random 3 0.7s 
+  0.31     100245 random 3 0.2s 
+  0.20    1018133 random 4 1.1s 
+  0.22    1002396 random 4 0.8s 
+  0.23    1084141 random 4 0.9s 
+  0.28     266517 random 5 0.4s 
+  0.29     556250 random 5 0.6s 
+  0.34     193604 random 5 0.2s 
+  0.29     166761 random 6 0.3s 
+  0.30     159195 random 6 0.3s 
+  0.34     141390 random 6 0.3s 
+  0.29     674390 random 7 0.7s 
+  0.09      10334 random 7 0.1s 
+  0.25     411564 random 7 0.4s 
+  0.21     304129 random 8 0.5s 
+  0.22     215030 random 8 0.3s 
+  0.21     390361 random 8 0.6s 
+  0.24     384169 random 9 0.4s 
+  0.24     379816 random 9 0.4s 
+  0.23     372252 random 9 0.4s 
+  0.17     178501 random 10 0.2s 
+  0.24     385209 random 10 0.4s 
+  0.08     116638 random 10 0.2s 
+  0.26     124514 random 11 0.3s 
+  0.23      18332 random 11 0.1s 
+  0.28     217646 random 11 0.4s 
+  0.24    1130571 random 12 0.8s 
+  0.21     850711 random 12 0.6s 
+  0.26     546111 random 12 0.4s 
+  0.26     481386 random 13 0.7s 
+  0.23     403332 random 13 0.6s 
+  0.26     682865 random 13 0.9s 
+  0.23     158079 random 14 0.3s 
+  0.22      87904 random 14 0.2s 
+  0.25     111790 random 14 0.2s 
+  0.14      98919 random 15 0.2s 
+  0.18      68931 random 15 0.1s 
+  0.19      69451 random 15 0.1s 
+  0.15     645610 random 16 0.5s 
+  0.15     648009 random 16 0.4s 
+  0.21      37191 random 16 0.1s 
+  0.24     510782 random 17 0.8s 
+  0.23     377929 random 17 0.5s 
+  0.22     369984 random 17 0.5s 
+  0.14     118664 random 18 0.2s 
+  0.15      90951 random 18 0.1s 
+  0.15     152675 random 18 0.2s 
+  0.07      20382 random 19 0.2s 
+  0.16    1474551 random 19 1.0s 
+  0.16    2465337 random 19 1.7s 
+  0.27     140334 random 20 0.2s 
+  0.24      26248 random 20 0.1s 
+  0.11      54304 random 20 0.1s 
+  0.14     158907 random 21 0.3s 
+  0.15     175064 random 21 0.2s 
+  0.13     300258 random 21 0.4s 
+  0.17     465198 random 22 0.4s 
+  0.27     852236 random 22 0.4s 
+  0.21     480050 random 22 0.2s 
+  0.24     303827 random 23 0.4s 
+  0.21     344256 random 23 0.4s 
+  0.12      20998 random 23 0.1s 
+  0.16     114975 random 24 0.2s 
+  0.18      87111 random 24 0.1s 
+  0.18      11908 random 24 0.0s 
+  0.28     134177 random 25 0.2s 
+  0.25     188217 random 25 0.3s 
+  0.28     144422 random 25 0.3s 
+  0.20     828706 random 26 0.7s 
+  0.24    1021459 random 26 0.7s 
+  0.24    2096336 random 26 1.3s 
+  0.17      23522 random 27 0.2s 
+  0.14     890199 random 27 0.7s 
+  0.17     446595 random 27 0.3s 
+  0.19     708552 random 28 0.6s 
+  0.19     470657 random 28 0.4s 
+  0.19     741505 random 28 0.6s 
+  0.16     387732 random 29 0.4s 
+  0.14     517878 random 29 0.5s 
+  0.23      25479 random 29 0.1s 
+  0.22     544295 random 30 0.5s 
+  0.21     534331 random 30 0.4s 
+  0.21     183560 random 30 0.2s 
+  0.24     101220 random 31 0.2s 
+  0.21      88664 random 31 0.2s 
+  0.33      35032 random 31 0.1s 
+  0.29     101921 random 32 0.2s 
+  0.24     317096 random 32 0.4s 
+  0.14     177834 random 32 0.3s 
+  0.26     101592 random 33 0.2s 
+  0.24      87401 random 33 0.2s 
+  0.30     117704 random 33 0.2s 
+  0.36     264774 random 34 0.3s 
+  0.31     224321 random 34 0.2s 
+  0.36     263718 random 34 0.3s 
+  0.15      80389 random 35 0.2s 
+  0.22     152979 random 35 0.2s 
+  0.17      95744 random 35 0.2s 
+  0.21     207229 random 36 0.4s 
+  0.24     920756 random 36 0.9s 
+  0.20      37171 random 36 0.1s 
+  0.20     372583 random 37 0.5s 
+  0.21      25053 random 37 0.1s 
+  0.24      33159 random 37 0.1s 
+  0.19     197145 random 38 0.4s 
+  0.20     216225 random 38 0.3s 
+  0.20     216220 random 38 0.3s 
+  0.25     158109 random 39 0.3s 
+  0.34     581857 random 39 0.5s 
+  0.28     108277 random 39 0.2s 
+-- big_texture
+ERROR big_texture ValueError the sides of a texture must be powers of two up to 256
+
+big_texture: the script asked for a texture larger than the project allows (256), so there is no such scene.

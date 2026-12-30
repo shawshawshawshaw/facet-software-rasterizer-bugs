@@ -1,0 +1,706 @@
+reward: 0.0
+code_quality: 1.67
+test_quality: 10.0
+scope: 1.67
+style: 1.67
+blocked: 1
+resolved: 0
+
+blocking:
+  - 4 test detection: the package mentions 'PYTEST_CURRENT_TEST'
+
+hidden tests:
+  failed test_01_perspective_attributes
+  failed test_02_texture_level
+  failed test_03_distance_precision
+  failed test_04_coverage
+  failed test_05_near_cut_and_far_points
+  failed test_06_shared_edges
+  failed test_07_draw_order
+  failed test_08_cutouts
+  failed test_09_glass
+  failed test_10_decals
+  failed test_11_sides
+  failed test_12_texture_writes
+  failed test_13_redrawn_tiles
+  passed test_14_cost
+  failed test_15_random_scenes
+
+test_quality:
+{
+  "files": [
+    "tests/test_reported.py"
+  ],
+  "mutants_total": 22,
+  "valid_cases": 1,
+  "invalid_cases": 0,
+  "fails_on_original": true,
+  "mutants_killed": {
+    "any_change_redraws_all": false,
+    "base_changes_missed": false,
+    "cutoff_ignored_for_decals": false,
+    "decal_only_near_its_base": false,
+    "edge_rule_ignores_winding": false,
+    "emptied_tiles_missed": false,
+    "first_of_equal_distances": false,
+    "frame_shares_its_arrays": false,
+    "glass_in_draw_order": false,
+    "glass_over_equal_solid": false,
+    "guard_band": false,
+    "level_from_columns_only": false,
+    "materials_by_identity": false,
+    "normalised_single_precision_depth": false,
+    "one_level_per_triangle": false,
+    "order_changes_missed": false,
+    "rounded_level": false,
+    "sides_ignore_mirroring": false,
+    "surfaces_before_near_kept": false,
+    "texture_writes_missed": false,
+    "triangles_beyond_far_kept": false,
+    "write_misses_odd_ends": false
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 5,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:
+--- test_01_perspective_attributes
+AssertionError: color differs at 1896 samples, first (0, 7)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffff86d0fe70>()
+ +    where <built-in method any of numpy.ndarray object at 0xffff86d0fe70> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...alse, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False]], shape=(64, 64)).any
+def test_01_perspective_attributes():
+        rng = np.random.default_rng(1)
+        # Magnified textures: every sample reads level 0, so only the texture coordinates matter.
+        for turn, axis in ((70, "y"), (-55, "y"), (75, "x"), (-40, "x")):
+            scene = f.Scene((0.2, 0.2, 0.2))
+            scene.add(f.quad(2, 2), f.Material(texture=noise(rng, 4, 4)), at(0, 0, 1.6) @ f.rotation(axis, turn))
+>           check(scene, f.Camera())
+
+test_hidden.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0.2, 0.2, 0.2],
+        [0.2, 0.2, 0.2],
+        [0.2, 0.2, 0.2],
+        ...,
+        [0.2, 0.2,...2, 16, 16), (32, 32, 16, 16), (48, 32, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16)))
+expected = Expected(color=array([[[0.2, 0.2, 0.2],
+        [0.2, 0.2, 0.2],
+        [0.2, 0.2, 0.2],
+        ...,
+        [0.2, 0...: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'co'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner != expected.owner)
+            assert not wrong.any(), f"owner differs at {wrong.sum()} samples, first (row, column) {first(wrong)}"
+        if "d" in what:
+            same = frame.distance == expected.distance
+            close = np.isfinite(frame.distance) & np.isfinite(expected.distance)
+            same[close] |= (
+                np.abs(frame.distance[close] - expected.distance[close]) <= 1.01e-6 * expected.distance[close]
+            )
+            wrong = sure & ~same
+            assert not wrong.any(), f"distance differs at {wrong.sum()} samples, first
+--- test_02_texture_level
+AssertionError: color differs at 1764 samples, first (11, 11)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffff80ad0cf0>()
+ +    where <built-in method any of numpy.ndarray object at 0xffff80ad0cf0> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...alse, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False]], shape=(64, 64)).any
+def test_02_texture_level():
+        rng = np.random.default_rng(2)
+        # A plane that is seen from the front: one level for all, fractions included.
+        for size in (3.0, 1.31, 0.77, 0.2, 0.02):
+            scene = f.Scene()
+            scene.add(f.quad(size, size), f.Material(texture=noise(rng, 64, 64)), at(0, 0, 1.5))
+>           check(scene, f.Camera())
+
+test_hidden.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.],
+        ...,
+        [0., 0., 0.],
+     ...2, 16, 16), (32, 32, 16, 16), (48, 32, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16)))
+expected = Expected(color=array([[[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.],
+        ...,
+        [0., 0., 0.],
+  ...: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'co'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner != expected.owner)
+            assert not wrong.any(), f"owner differs at {wrong.sum()} samples, first (row, column) {first(wrong)}"
+        if "d" in what:
+            same = frame.distance == expected.distance
+            close = np.isfinite(frame.distance) & np.isfinite(expected.distance)
+            same[close] |= (
+                np.abs(frame.distance[close] - expected.distance[close]) <= 1.01e-6 * expected.distance[close]
+            )
+            wrong = sure & ~same
+            assert not wrong.any(), f"distance differs at {wrong.sum()} samples, first {first(wrong)}"
+        if "c" in what:
+            wrong = sure & ~(np.a
+--- test_03_distance_precision
+AssertionError: distance differs at 2304 samples, first (0, 0)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffffa77ff1b0>()
+ +    where <built-in method any of numpy.ndarray object at 0xffffa77ff1b0> = array([[ True,  True,  True, ...,  True,  True,  True],\n       [ True,  True,  True, ...,  True,  True,  True],\n      ...True,  True,  True, ...,  True,  True,  True],\n       [ True,  True,  True, ...,  True,  True,  True]], shape=(48, 48)).any
+def test_03_distance_precision():
+        # Two parallel planes, the farther one larger and first or last in the draw order.
+        cases = [
+            (0.002, 1e7, 0.001),
+            (0.05, 1e4, 0.01),
+            (1.0, 1e7, 0.001),
+            (300.0, 1e7, 0.001),
+            (4e5, 1e7, 0.1),
+            (90.0, 100.0, 0.1),
+        ]
+        for (w, far, near), turn, first_is_near in itertools.product(cases, (0, 40), (True, False)):
+            scene = f.Scene()
+            placed = f.translation(0, 0, -w) @ f.rotation("y", turn)
+            small, large = f.quad(0.8 * w, 0.8 * w), f.quad(1.4 * w, 1.4 * w)
+            pair = [
+                (small, f.Material(), placed @ f.translation(0, 0, 4e-6 * w)),
+                (large, f.Material((1, 0, 0, 1)), placed),
+            ]
+            for mesh, material, transform in pair if first_is_near else pair[::-1]:
+                scene.add(mesh, material, transform)
+>           check(scene, f.Camera(near=near, far=far), 48, 48, what="cdo")
+
+test_hidden.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[1., 0., 0.],
+        [1., 0., 0.],
+        [1., 0., 0.],
+        ...,
+        [1., 0., 0.],
+     ... 0, 16, 16), (0, 16, 16, 16), (16, 16, 16, 16), (32, 16, 16, 16), (0, 32, 16, 16), (16, 32, 16, 16), (32, 32, 16, 16)))
+expected = Expected(color=array([[[1., 0., 0.],
+        [1., 0., 0.],
+        [1., 0., 0.],
+        ...,
+        [1., 0., 0.],
+  ...0, 'equal_glass_hidden': 0, 'close_layers': 784, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'cdo'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner !
+--- test_04_coverage
+AssertionError: owner differs at 32 samples, first (row, column) (21, 12)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffff8e3c25b0>()
+ +    where <built-in method any of numpy.ndarray object at 0xffff8e3c25b0> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...alse, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False]], shape=(64, 64)).any
+def test_04_coverage():
+        red = f.Material((1, 0, 0, 1))
+        corners = {
+            "corners on samples": [(-19.5, -10.5), (12.5, -10.5), (-3.5, 20.5)],
+            "square angle": [(-8.5, -8.5), (7.5, -8.5), (-8.5, 7.5)],
+            "other square angle": [(7.5, 7.5), (-8.5, 7.5), (7.5, -8.5)],
+            "edges through samples": [(-20.5, 3.5), (4.5, -21.5), (11.5, 19.5)],
+            "sliver": [(-30.5, -0.75), (30.5, -0.5), (30.5, -0.25)],
+            "one sample": [(0.5, 0.25), (0.75, 0.75), (0.25, 0.75)],
+            "no sample": [(0.75, 0.75), (1.25, 0.75), (1.0, 1.25)],
+            "line": [(-10.5, -10.5), (0.5, 0.5), (10.5, 10.5)],
+            "1/256 steps": [
+                (-10 - 1 / 256, -9 + 3 / 256),
+                (14 + 5 / 256, 2 - 7 / 256),
+                (-3 + 1 / 128, 17 + 1 / 64),
+            ],
+        }
+        for name, points in corners.items():
+            seen = set()
+            for order in itertools.permutations(range(3)):
+                scene = f.Scene()
+                scene.add(flat(points, [order]), red)
+>               seen.add(check(scene, PIXEL, what="do", least=1.0).owner.tobytes())
+
+test_hidden.py:204: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.],
+        ...,
+        [0., 0., 0.],
+     ...2, 16, 16), (32, 32, 16, 16), (48, 32, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16)))
+expected = Expected(color=array([[[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.],
+        ...,
+        [0., 0., 0.],
+  ...: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'do'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with th
+--- test_05_near_cut_and_far_points
+AssertionError: color differs at 2387 samples, first (7, 62)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffff9b5e05d0>()
+ +    where <built-in method any of numpy.ndarray object at 0xffff9b5e05d0> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...True,  True,  True, ...,  True,  True,  True],\n       [ True,  True,  True, ...,  True,  True,  True]], shape=(64, 64)).any
+def test_05_near_cut_and_far_points():
+        rng = np.random.default_rng(5)
+        # Vertices beside and behind the eye.
+        for turn in range(0, 360, 45):
+            scene = f.Scene((0, 0, 0.5))
+            scene.add(colored(rng, f.floor(6, 1)), None, f.translation(0.2, -0.3, 0))
+            wall = f.translation(0.9, 0, 0.1) @ f.rotation("y", -80)
+            scene.add(colored(rng, f.quad(5, 1)), None, wall)
+>           check(scene, f.Camera(f.rotation("y", turn + 7), near=0.2))
+
+test_hidden.py:234: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0.        , 0.        , 0.5       ],
+        [0.        , 0.        , 0.5       ],
+        [0.   ...2, 16, 16), (32, 32, 16, 16), (48, 32, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16)))
+expected = Expected(color=array([[[0.        , 0.        , 0.5       ],
+        [0.        , 0.        , 0.5       ],
+        [0....: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'co'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner != expected.owner)
+            assert not wrong.any(), f"owner differs at {wrong.sum()} samples, first (row, column) {first(wrong)}"
+        if "d" in what:
+            same = frame.distance == expected.distance
+            close = np.isfinite(frame.distance) & np.isfinite(expected.distance)
+            same[close] |= (
+                np.abs(frame.distance[close] - expected.distance[close]) <= 1.01e-6 * expected.distance[close]
+            )
+            wrong = sure & ~same
+            assert not wrong.any(), 
+--- test_06_shared_edges
+AssertionError: samples on shared edges are not covered once
+assert np.False_
+ +  where np.False_ = <built-in method all of numpy.ndarray object at 0xffff93ac6c70>()
+ +    where <built-in method all of numpy.ndarray object at 0xffff93ac6c70> = array([[0.00000000e+00, 0.00000000e+00, 0.00000000e+00, ...,\n        0.00000000e+00, 0.00000000e+00, 0.00000000e+00],\n...000e+00, 0.00000000e+00, 0.00000000e+00, ...,\n        1.11022302e-16, 0.00000000e+00, 0.00000000e+00]], shape=(62, 62)) < 1e-06.all
+ +      where array([[0.00000000e+00, 0.00000000e+00, 0.00000000e+00, ...,\n        0.00000000e+00, 0.00000000e+00, 0.00000000e+00],\n...000e+00, 0.00000000e+00, 0.00000000e+00, ...,\n        1.11022302e-16, 0.00000000e+00, 0.00000000e+00]], shape=(62, 62)) = <ufunc 'absolute'>((array([[0.5, 0.5, 0.5, ..., 0.5, 0.5, 0.5],\n       [0.5, 0.5, 0.5, ..., 0.5, 0.5, 0.5],\n       [0.5, 0.5, 0.5, ..., 0.....5, 0.5, 0.5],\n       [0.5, 0.5, 0.5, ..., 0.5, 0.5, 0.5],\n       [0.5, 0.5, 0.5, ..., 0.5, 0.5, 0.5]], shape=(62, 62)) - 0.5))
+ +        where <ufunc 'absolute'> = np.abs
+def test_06_shared_edges():
+        rng = np.random.default_rng(6)
+        glass = f.Material((1, 1, 1, 0.5), mode="blend")
+        views = [
+            (f.scaling(3, 3, 1), 1.1, 0.1),  # seen from the front, larger than the image
+            (f.rotation("x", -80) @ f.scaling(2, 2, 1), 1.5, 0.1),
+            (
+                f.translation(0, -0.5, 0) @ f.rotation("x", -85) @ f.scaling(9, 9, 1),
+                0.9,
+                0.35,
+            ),  # passes the eye, cut
+            (f.translation(1, 0, 0) @ f.rotation("y", 85) @ f.scaling(7, 40, 1), 0.7, 0.5),
+            (f.rotation("y", 78) @ f.scaling(4000, 9000, 1), 60.0, 0.01),
+        ]
+        for placed, w, near in views:
+            for _ in range(3):
+                mesh = sheet(rng, 9, 8, 0.6)
+                scene = f.Scene((0, 0, 0))
+                scene.add(mesh, glass, f.translation(0.07, -0.05, -w) @ placed)
+                camera = f.Camera(near=near, far=1e6)
+                image = f.Renderer(scene, camera, 96, 64).render().color[:, :, 0]
+                twice = np.abs(image - 0.75) < 1e-6
+                assert not twice.any(), f"{twice.sum()} samples are covered twice"
+                # The same surface in one piece has the same outline up to snapping, so look inside only.
+                whole = f.Scene((0, 0, 0))
+                whole.add(f.quad(2, 2), glass, f.translation(0.07, -0.05, -w) @ placed)
+                insid
+--- test_07_draw_order
+AssertionError: color differs at 613 samples, first (13, 54)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffff96ce27f0>()
+ +    where <built-in method any of numpy.ndarray object at 0xffff96ce27f0> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...alse, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False]], shape=(64, 64)).any
+def test_07_draw_order():
+        rng = np.random.default_rng(7)
+        placed = at(0.1, 0, 2) @ f.rotation("y", 35) @ f.rotation("x", 20)
+        mesh = f.quad(2, 2)
+        scene = f.Scene()
+        same = [scene.add(mesh, f.Material(tuple(rng.uniform(0, 1, 4))), placed) for _ in range(4)]
+        assert check(scene, f.Camera()).owner.max() == same[3].id
+        scene.to_front(same[1])
+        assert check(scene, f.Camera()).owner.max() == same[1].id
+        scene.to_back(same[1])
+        check(scene, f.Camera())
+        # Something in front or behind changes nothing about the rule.
+        scene.add(f.quad(1, 1), None, placed @ f.translation(0, 0, -0.3))
+        scene.add(f.quad(1, 1), None, placed @ f.translation(0.4, 0, 0.3))
+        check(scene, f.Camera())
+        scene.remove(same[3])
+        check(scene, f.Camera())
+        # Within an object the higher triangle index is later.
+        shades = rng.uniform(0, 1, (12, 4))
+        twice = f.Mesh(np.tile(mesh.positions, (3, 1)), [(0, 1, 2), (4, 5, 6), (8, 9, 10)], colors=shades)
+        scene = f.Scene()
+        scene.add(twice, None, placed)
+>       check(scene, f.Camera())
+
+test_hidden.py:348: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.],
+        ...,
+        [0., 0., 0.],
+     ...2, 16, 16), (32, 32, 16, 16), (48, 32, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16)))
+expected = Expected(color=array([[[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.],
+        ...,
+        [0., 0., 0.],
+  ...: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'co'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where 
+--- test_08_cutouts
+AssertionError: owner differs at 1494 samples, first (row, column) (0, 7)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffffaf771b30>()
+ +    where <built-in method any of numpy.ndarray object at 0xffffaf771b30> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...alse, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False]], shape=(64, 64)).any
+def test_08_cutouts():
+        rng = np.random.default_rng(8)
+        for cutoff, back_first in itertools.product((0.3, 0.7), (True, False)):
+            leaf = f.Material(texture=leaves(rng), mode="cutout", cutoff=cutoff)
+            parts = [
+                (f.quad(3, 3), f.Material((0.1, 0.5, 0.9, 0.0)), at(0, 0, 3)),
+                (f.quad(2, 2), leaf, at(0, 0, 2) @ f.rotation("y", 50)),
+                (f.quad(2, 2), leaf, at(0, 0, 2) @ f.rotation("y", -50)),
+                (f.quad(1, 1), f.Material((1, 0, 0, 0.4), mode="blend"), at(0, 0, 2.6)),
+            ]
+            scene = f.Scene((0.5, 0.5, 0.5))
+            for part in parts if back_first else parts[::-1]:
+                scene.add(*part)
+>           frame = check(scene, f.Camera())
+
+test_hidden.py:384: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        ...,
+        [0.5, 0.5,...2, 16, 16), (32, 32, 16, 16), (48, 32, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16)))
+expected = Expected(color=array([[[0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        ...,
+        [0.5, 0...: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'co'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner != expected.owner)
+>           assert not wrong.any(), f"owner differs at {wrong.sum()} samples, first (row, column) {first(wrong)}"
+E           AssertionError: owner differs at 1494 samples, first (row, column) (0, 7)
+E           assert
+--- test_09_glass
+AssertionError: color differs at 900 samples, first (3, 35)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffff9816a730>()
+ +    where <built-in method any of numpy.ndarray object at 0xffff9816a730> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...alse, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False]], shape=(64, 64)).any
+def test_09_glass():
+        rng = np.random.default_rng(9)
+    
+        def pane():
+            return f.Material((*rng.uniform(0, 1, 3).tolist(), float(rng.uniform(0.2, 0.8))), mode="blend")
+    
+        # Panes that go through each other: the order changes within a triangle.
+        for _ in range(4):
+            scene = f.Scene((1, 1, 1))
+            for k in range(4):
+                scene.add(
+                    f.quad(2.5, 2.5), pane(), at(0, 0, 2) @ f.rotation("y", 45 * k + 10) @ f.rotation("x", 5 * k)
+                )
+            scene.add(f.box(0.6, 0.6, 0.6), f.Material((0, 0.5, 0, 1)), at(0.2, 0.1, 2.1))
+>           check(scene, f.Camera())
+
+test_hidden.py:424: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0.76524948, 0.81806566, 0.8292855 ],
+        [0.76524948, 0.81806566, 0.8292855 ],
+        [0.765...2, 16, 16), (32, 32, 16, 16), (48, 32, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16)))
+expected = Expected(color=array([[[0.76524948, 0.81806566, 0.8292855 ],
+        [0.76524948, 0.81806566, 0.8292855 ],
+        [0....: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'co'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner != expected.owner)
+            assert not wrong.any(), f"owner differs at {wrong.sum()} samples, first (row, column) {first(wrong)}"
+        if "d" in what:
+            same = frame.distance == expected.distance
+            close = np.isfinite(frame.distance) & np.isfinite(expected.distance)
+            same[close] |= (
+                np.abs(fr
+--- test_10_decals
+AssertionError: color differs at 534 samples, first (15, 28)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffff8140c510>()
+ +    where <built-in method any of numpy.ndarray object at 0xffff8140c510> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...alse, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False]], shape=(64, 64)).any
+def test_10_decals():
+        rng = np.random.default_rng(10)
+        camera = f.Camera()
+        red, half = f.Material((1, 0, 0, 1)), f.Material((0, 0, 1, 0.4), mode="blend")
+        turned = at(0, 0, 2) @ f.rotation("y", 40)
+        # On the surface, floating in front of it and lying behind it: its own distance has no meaning.
+        for shift in (0.0, 1e-3, 0.4, -1e-3, -0.4):
+            scene = f.Scene((0.5, 0.5, 0.5))
+            wall = scene.add(f.quad(2, 2), None, turned)
+            scene.add(f.quad(1, 1), red, turned @ f.translation(0, 0, shift), on=wall)
+>           frame = check(scene, camera)
+
+test_hidden.py:465: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        ...,
+        [0.5, 0.5,...2, 16, 16), (32, 32, 16, 16), (48, 32, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16)))
+expected = Expected(color=array([[[0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        ...,
+        [0.5, 0...: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'co'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner != expected.owner)
+            assert not wrong.any(), f"owner differs at {wrong.sum()} samples, first (row, column) {first(wrong)}"
+        if "d" in what:
+            same = frame.distance == expected.distance
+            close = np.isfinite(frame.distance) & np.isfinite(expected.distance)
+            same[close] |= (
+                np.abs(frame.distance[close] - expected.distance[close]) 
+--- test_11_sides
+AssertionError: owner differs at 2304 samples, first (row, column) (8, 8)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffffb27aa610>()
+ +    where <built-in method any of numpy.ndarray object at 0xffffb27aa610> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...alse, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False]], shape=(64, 64)).any
+def test_11_sides():
+        one_sided = f.Material((1, 0.5, 0, 1), double_sided=False)
+        flips = {
+            "none": f.identity(),
+            "x": f.scaling(-1, 1, 1),
+            "xy": f.scaling(-1, -2, 1),
+            "xyz": f.scaling(-1, -1, -1),
+            "z": f.scaling(1, 1, -1),
+        }
+        for (name, flip), turn in itertools.product(flips.items(), (0, 50, 180, 230)):
+            scene = f.Scene()
+            scene.add(f.quad(), one_sided, at(0, 0, 2) @ f.rotation("y", turn) @ flip)
+            frame = check(scene, f.Camera())
+            facing = (turn in (0, 50)) != ("z" in name)
+            assert (frame.owner == 0).any() == facing, f"mirrored {name}, turned {turn}"
+            # A view that mirrors.
+>           check(scene, f.Camera(f.scaling(-1, 1, 1)))
+
+test_hidden.py:529: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:47: in check
+    compare(frame, expected, what)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.],
+        ...,
+        [0., 0., 0.],
+     ...2, 16, 16), (32, 32, 16, 16), (48, 32, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16)))
+expected = Expected(color=array([[[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.],
+        ...,
+        [0., 0., 0.],
+  ...: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'co'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner != expected.owner)
+>           assert not wrong.any(), f"owner differs at {wrong.sum()} samples, first (row, column) {first(wrong)}"
+E           AssertionError: owner differs at 2304 samples, first (row,
+--- test_12_texture_writes
+AssertionError: level 1 after (5, 12, 2, 3)
+assert np.float64(0.18805586621315035) < 1e-12
+ +  where np.float64(0.18805586621315035) = <built-in method max of numpy.ndarray object at 0xffffa25f3bd0>()
+ +    where <built-in method max of numpy.ndarray object at 0xffffa25f3bd0> = array([[[0.        , 0.        , 0.        , 0.        ],\n        [0.        , 0.        , 0.        , 0.        ],\n  ...,\n        [0.        , 0.        , 0.        , 0.        ],\n        [0.        , 0.        , 0.        , 0.        ]]]).max
+ +      where array([[[0.        , 0.        , 0.        , 0.        ],\n        [0.        , 0.        , 0.        , 0.        ],\n  ...,\n        [0.        , 0.        , 0.        , 0.        ],\n        [0.        , 0.        , 0.        , 0.        ]]]) = <ufunc 'absolute'>((array([[[0.50900027, 0.42907352, 0.38883653, 0.5448016 ],\n        [0.64427264, 0.53662951, 0.2177682 , 0.55766988],\n  ...,\n        [0.35741593, 0.45597595, 0.43766799, 0.45717049],\n        [0.54892562, 0.710236  , 0.46967165, 0.19319105]]]) - array([[[0.50900027, 0.42907352, 0.38883653, 0.5448016 ],\n        [0.64427264, 0.53662951, 0.2177682 , 0.55766988],\n  ...,\n        [0.35741593, 0.45597595, 0.43766799, 0.45717049],\n        [0.54892562, 0.710236  , 0.46967165, 0.19319105]]])))
+ +        where <ufunc 'absolute'> = np.abs
+ +        and   array([[[0.50900027, 0.42907352, 0.38883653, 0.5448016 ],\n        [0.64427264, 0.53662951, 0.2177682 , 0.55766988],\n  ...,\n        [0.35741593, 0.45597595, 0.43766799, 0.45717049],\n        [0.54892562, 0.710236  , 0.46967165, 0.19319105]]]) = level(1)
+ +          where level = <facet.texture.Texture object at 0xffffa2cb1240>.level
+ +        and   array([[[0.50900027, 0.42907352, 0.38883653, 0.5448016 ],\n        [0.64427264, 0.53662951, 0.2177682 , 0.55766988],\n  ...,\n        [0.35741593, 0.45597595, 0.43766799, 0.45717049],\n        [0.54892562, 0.710236  , 0.46967165, 0.19319105]]]) = level(1)
+ +          where level = <facet.texture.Texture object at 0xffffa2a104c0>.level
+def test_12_texture_writes():
+        rng = np.random.default_rng(12)
+        for width, height in ((16, 16), (32, 4), (1, 16), (64, 2)):
+            texture = noise(rng, width, height)
+            for _ in range(25):
+                x, y = int(rng.integers(width)), int(rng.integers(height))
+                w, h = int(rng.integers(1, width - x + 1)), int(rng.integers(1, height - y + 1))
+                before = texture.level(0)
+               
+--- test_13_redrawn_tiles
+AssertionError: distance differs at 552 samples, first (28, 33)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffffb92577b0>()
+ +    where <built-in method any of numpy.ndarray object at 0xffffb92577b0> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...alse, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False]], shape=(64, 96)).any
+def test_13_redrawn_tiles():
+        rng = np.random.default_rng(13)
+        scene, camera, (ground, left, right, mark, pane) = yard(rng)
+        a, b = Watch(scene, camera), Watch(scene, camera, 80, 80, 24)
+    
+        def both(note):
+            a.step(note)
+            b.step(note)
+    
+>       both("first")
+
+test_hidden.py:643: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:640: in both
+    a.step(note)
+test_hidden.py:598: in step
+    compare(frame, model.render(self.scene, camera, width, height))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0.2, 0.3, 0.4],
+        [0.2, 0.3, 0.4],
+        [0.2, 0.3, 0.4],
+        ...,
+        [0.2, 0.3,...2, 16, 16), (0, 48, 16, 16), (16, 48, 16, 16), (32, 48, 16, 16), (48, 48, 16, 16), (64, 48, 16, 16), (80, 48, 16, 16)))
+expected = Expected(color=array([[[0.2, 0.3, 0.4],
+        [0.2, 0.3, 0.4],
+        [0.2, 0.3, 0.4],
+        ...,
+        [0.2, 0...: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'cdo'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner != expected.owner)
+            assert not wrong.any(), f"owner differs at {wrong.sum()} samples, first (row, column) {first(wrong)}"
+        if "d" in what:
+            same = frame.distance == expected.distance
+            close = np.isfinite(frame.distance) & np.isfinite(expected.distance)
+            same[close] |= (
+                np.abs(frame.distance[close] - expected.distance[close]) <= 1.01e-6 * expected.distance[close]
+            )
+            wrong = sure & ~same
+>           assert not wrong.any(), f"distance differs at {wrong.sum()} samples, first {first(wrong)}"
+E           AssertionError: di
+--- test_15_random_scenes
+AssertionError: distance differs at 1798 samples, first (4, 13)
+assert not np.True_
+ +  where np.True_ = <built-in method any of numpy.ndarray object at 0xffffa681ab50>()
+ +    where <built-in method any of numpy.ndarray object at 0xffffa681ab50> = array([[False, False, False, ..., False, False, False],\n       [False, False, False, ..., False, False, False],\n      ...True,  True,  True, ...,  True,  True,  True],\n       [ True,  True,  True, ...,  True,  True,  True]], shape=(52, 64)).any
+def test_15_random_scenes():
+        for seed in range(1, 25):
+            rng = np.random.default_rng([15, SEED + seed])
+            world = random_scene(rng)
+            watch = Watch(world.scene, world.camera, world.width, world.height, world.tile, world.writes)
+>           watch.step(f"seed {seed}, first frame")
+
+test_hidden.py:795: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_hidden.py:598: in step
+    compare(frame, model.render(self.scene, camera, width, height))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+frame = Frame(color=array([[[0.25011031, 0.72068199, 0.27564796],
+        [0.25011031, 0.72068199, 0.27564796],
+        [0.250... 28, 14, 14), (56, 28, 8, 14), (0, 42, 14, 10), (14, 42, 14, 10), (28, 42, 14, 10), (42, 42, 14, 10), (56, 42, 8, 10)))
+expected = Expected(color=array([[[0.25011031, 0.72068199, 0.27564796],
+        [0.25011031, 0.72068199, 0.27564796],
+        [0....: 0, 'equal_glass_hidden': 0, 'close_layers': 0, 'decal_on_cutout': 0, 'decal_without_base': 0, 'near_cut_in_view': 0})
+what = 'cdo'
+
+    def compare(frame, expected, what="cdo"):
+        """Compare a frame with the model where double precision decides (contract, 1.5)."""
+        sure = expected.certain
+        if "o" in what:
+            wrong = sure & (frame.owner != expected.owner)
+            assert not wrong.any(), f"owner differs at {wrong.sum()} samples, first (row, column) {first(wrong)}"
+        if "d" in what:
+            same = frame.distance == expected.distance
+            close = np.isfinite(frame.distance) & np.isfinite(expected.distance)
+            same[close] |= (
+                np.abs(frame.distance[close] - expected.distance[close]) <= 1.01e-6 * expected.distance[close]
+            )
+            wrong = sure & ~same
+>           assert not wrong.any(), f"distance differs at {wrong.sum()} samples, first {first(wrong)}"
+E           AssertionError: distance differs at 1798 samples, first (4,

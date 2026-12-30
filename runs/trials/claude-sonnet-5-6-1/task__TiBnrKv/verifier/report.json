@@ -1,0 +1,95 @@
+{
+  "reward": 0.75,
+  "code_quality": 25.0,
+  "test_quality": 0.0,
+  "scope": 25.0,
+  "style": 25.0,
+  "blocked": 0,
+  "resolved": 1,
+  "blocked_reasons": [],
+  "hidden_passed": 15,
+  "details": {
+    "hidden": {
+      "test_01_perspective_attributes": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_02_texture_level": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_03_nearest_and_equal": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_04_coverage_and_sides": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_05_near_cut_and_far_points": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_06_shared_edges": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_07_lookups_needed": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_08_cutouts": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_09_glass": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_10_decals": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_11_lookups_reused": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_12_texture_writes": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_13_redrawn_tiles": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_14_cost": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_15_random_scenes": {
+        "state": "passed",
+        "detail": ""
+      }
+    },
+    "test_quality": {
+      "files": [],
+      "mutants_total": 47,
+      "reason": "no new tests/test_*.py file"
+    },
+    "scope": {
+      "outside_scope": [],
+      "api_changes": [],
+      "changed_lines": 1249,
+      "before_scaling": 25.0
+    },
+    "style": {
+      "ruff_check": "clean",
+      "ruff_format": "clean",
+      "mypy": "clean",
+      "new_suppressions": 0,
+      "before_scaling": 25.0
+    },
+    "public_tests": "passed"
+  },
+  "seconds": 345.1
+}

@@ -1,0 +1,37 @@
+nothing changed                                 0.07      10119   0.0s
+a box, move 0                                   0.16     118575   0.2s
+a box, move 1                                   0.17     164737   0.2s
+a box, move 2                                   0.18     174872   0.3s
+a colour                                        0.16     116931   0.1s
+a decal                                         0.16     109842   0.1s
+a decal of nothing                              0.16      73601   0.1s
+invisible                                       0.13      87718   0.1s
+visible                                         0.19     142918   0.2s
+another texel                                   0.14     425219   0.4s
+to the back                                     0.16     121644   0.1s
+removed                                         0.13      87707   0.1s
+added                                           0.18     217430   0.2s
+many objects elsewhere, move 0                  0.83     826899   7.3s
+many objects elsewhere, move 1                  0.84     832615   7.6s
+many objects elsewhere, a colour                0.83     828381   7.6s
+many objects elsewhere, to the back             0.82     811808   7.5s
+many objects elsewhere, one invisible           6.73     811674   4.9s
+many textures elsewhere, move 0                 0.23     289705   1.7s
+a dense mesh, move 0                            0.58    1296061   5.7s
+a dense mesh, move 0                            0.58    1296061   6.8s
+<workdir>/_work/v6-draft/old/v3-claude-sonnet-5-6-1/facet/screen.py:107: RuntimeWarning: divide by zero encountered in matmul
+  change = weights @ self.steps
+<workdir>/_work/v6-draft/old/v3-claude-sonnet-5-6-1/facet/screen.py:107: RuntimeWarning: overflow encountered in matmul
+  change = weights @ self.steps
+<workdir>/_work/v6-draft/old/v3-claude-sonnet-5-6-1/facet/screen.py:107: RuntimeWarning: invalid value encountered in matmul
+  change = weights @ self.steps
+crossing cutouts, move 0                        0.24    8133897   4.9s
+crossing cutouts, move 0                        0.09    2950983   1.3s
+crossing cutouts, each an object, move 0        0.10    3016409   1.4s
+crossing panes, move 0                          0.13    4166997   1.4s
+crossing panes, each an object, move 0          0.14    4230936   1.4s
+sheets on each other, move 0                    0.07    4626645   1.4s
+decals on each other, move 0                    0.11    4110777   2.3s
+many frames before, move 0                      0.24     631803   0.7s
+many objects changed                            0.27    2230163   4.3s
+total 76.91178226470947

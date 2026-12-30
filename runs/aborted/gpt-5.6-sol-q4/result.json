@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "df3c0a20-de52-4e9a-8860-2bc0454c2e78",
+    "started_at": "2026-12-29T04:34:25.927908",
+    "updated_at": "2026-12-29T05:02:05.095941",
+    "finished_at": "2026-12-29T05:02:05.095941",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__gpt-5.6-sol__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 25.0,
+                        "resolved": 1.0,
+                        "reward": 0.9795,
+                        "scope": 25.0,
+                        "style": 25.0,
+                        "test_quality": 22.95
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.9795": [
+                            "task__ufPL3t5"
+                        ]
+                    },
+                    "code_quality": {
+                        "25.0": [
+                            "task__ufPL3t5"
+                        ]
+                    },
+                    "test_quality": {
+                        "22.95": [
+                            "task__ufPL3t5"
+                        ]
+                    },
+                    "scope": {
+                        "25.0": [
+                            "task__ufPL3t5"
+                        ]
+                    },
+                    "style": {
+                        "25.0": [
+                            "task__ufPL3t5"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__ufPL3t5"
+                        ]
+                    },
+                    "resolved": {
+                        "1": [
+                            "task__ufPL3t5"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__ufPL3t5"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

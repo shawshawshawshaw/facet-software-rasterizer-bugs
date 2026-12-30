@@ -1,0 +1,37 @@
+nothing changed                                 0.09      14181   0.1s
+a box, move 0                                   0.37     275599   0.6s
+a box, move 1                                   0.33     324991   0.7s
+a box, move 2                                   0.34     339218   0.7s
+a colour                                        0.18     130879   0.3s
+a decal                                         0.23     155241   0.3s
+a decal of nothing                              0.28     126034   0.3s
+invisible                                       0.19     133247   0.2s
+visible                                         0.24     181831   0.3s
+another texel                                   0.19     585945   0.7s
+to the back                                     0.24     181835   0.3s
+removed                                         0.19     133224   0.2s
+added                                           0.34     416679   0.7s
+many objects elsewhere, move 0                  2.49    2468249  15.3s
+many objects elsewhere, move 1                  2.50    2477351  16.2s
+many objects elsewhere, a colour                2.46    2438289  12.1s
+many objects elsewhere, to the back             2.43    2412853  11.6s
+many objects elsewhere, one invisible          20.02    2412759   9.2s
+many textures elsewhere, move 0                 0.56     700998   2.8s
+a dense mesh, move 0                            2.64    5879891  15.2s
+a dense mesh, move 0                            2.64    5879891  14.9s
+<workdir>/_work/v6-draft/old/p1-haiku/facet/painter.py:431: RuntimeWarning: divide by zero encountered in matmul
+  attributes = (weights.T @ piece.attributes) / total[:, None]
+<workdir>/_work/v6-draft/old/p1-haiku/facet/painter.py:431: RuntimeWarning: overflow encountered in matmul
+  attributes = (weights.T @ piece.attributes) / total[:, None]
+<workdir>/_work/v6-draft/old/p1-haiku/facet/painter.py:431: RuntimeWarning: invalid value encountered in matmul
+  attributes = (weights.T @ piece.attributes) / total[:, None]
+crossing cutouts, move 0                        0.50   17079637  11.3s
+crossing cutouts, move 0                        0.36   11181252   5.2s
+crossing cutouts, each an object, move 0        0.36   11234650   5.6s
+crossing panes, move 0                          0.54   16970435   9.5s
+crossing panes, each an object, move 0          0.54   17023833   9.8s
+sheets on each other, move 0                    3.10  192522724 330.6s
+decals on each other, move 0                    0.23    8559930   1.8s
+many frames before, move 0                      0.23     620268   0.5s
+many objects changed                            0.44    3580745   4.2s
+total 492.79370403289795
